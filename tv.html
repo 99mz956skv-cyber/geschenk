@@ -7,20 +7,35 @@
 <title>Geschenk</title>
 <style>
 html, body { margin: 0; height: 100%; background: #040c09; overflow: hidden; }
-#b { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; overflow: hidden; color: #f7f0de;
-  font-family: Georgia, 'Times New Roman', serif; background: radial-gradient(1250px 820px at 50% 47%, #235a47 0%, #123327 38%, #0b211a 62%, #040c09 100%); }
+#b { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; overflow: hidden; color: #f7f0de; font-family: Georgia, 'Times New Roman', serif; background: #040c09; }
 #b * { box-sizing: border-box; }
+#welt { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 430px; will-change: transform;
+  background: radial-gradient(1250px 820px at 50% 47%, #235a47 0%, #123327 38%, #0b211a 62%, #040c09 100%); }
 .bo { position: absolute; border-radius: 50%; will-change: opacity; animation: atmen 5s ease-in-out infinite alternate; }
 @keyframes atmen { from { opacity: .25; } to { opacity: 1; } }
 .sn { position: absolute; top: -20px; border-radius: 50%; background: #f7f0de; will-change: transform; animation: fallen 12s linear infinite; }
 @keyframes fallen { from { transform: translate3d(0, -40px, 0); } to { transform: translate3d(60px, 1140px, 0); } }
+.sparsam .sn { display: none; }
+.sparsam .bo { animation: none; opacity: .6; }
+.sparsam #r2 { display: none; }
 #kopf { position: absolute; left: 0; right: 0; top: 44px; text-align: center; font-size: 34px; letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; color: #e8c46c; text-shadow: 0 0 30px rgba(232,196,108,.45); }
-#schein { position: absolute; left: 960px; top: 572px; width: 1300px; height: 1300px; margin: -650px 0 0 -650px; border-radius: 50%; will-change: transform, opacity;
+#strahlen { position: absolute; left: 960px; top: 540px; width: 0; height: 0; opacity: .3; will-change: transform, opacity; }
+#strahlen canvas { position: absolute; left: -720px; top: -720px; width: 1440px; height: 1440px; will-change: transform; }
+#schein { position: absolute; left: 960px; top: 548px; width: 1300px; height: 1300px; margin: -650px 0 0 -650px; border-radius: 50%; will-change: transform, opacity;
   background: radial-gradient(closest-side, rgba(255,226,150,.55), rgba(255,214,138,.2) 42%, rgba(255,214,138,0) 72%); opacity: .5; }
-#schatten { position: absolute; left: 960px; top: 912px; width: 840px; height: 100px; margin: -50px 0 0 -420px; border-radius: 50%; will-change: transform, opacity;
-  background: radial-gradient(closest-side, rgba(0,0,0,.6), rgba(0,0,0,0)); }
+#boden { position: absolute; left: 960px; top: 868px; width: 1160px; height: 210px; margin: -105px 0 0 -580px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,214,138,.55), rgba(255,214,138,0)); opacity: .1; will-change: opacity; }
+#kreis { position: absolute; left: 460px; top: 788px; width: 1000px; height: 160px; border-radius: 50%; border: 2px solid rgba(232,196,108,.26); box-shadow: 0 0 34px rgba(232,196,108,.14), 0 0 50px rgba(232,196,108,.1) inset; }
+#schatten { position: absolute; left: 960px; top: 868px; width: 720px; height: 110px; margin: -55px 0 0 -360px; border-radius: 50%; will-change: transform, opacity;
+  background: radial-gradient(closest-side, rgba(0,0,0,.62), rgba(0,0,0,0)); }
+.rg { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.lt { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; border: 2px solid rgba(232,196,108,.6); background: rgba(232,196,108,.1); transition: background .2s, border-color .2s, box-shadow .3s; }
+.lt::after { content: ''; position: absolute; left: 50%; top: 50%; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 50%; opacity: 0; will-change: opacity; transition: opacity .25s;
+  background: radial-gradient(closest-side, rgba(255,232,160,.8), rgba(255,214,138,.24) 45%, rgba(255,214,138,0) 72%); }
+.lt.an { background: #fff6d6; border-color: #ffffff; box-shadow: 0 0 14px 4px rgba(255,214,138,.9); }
+.lt.an::after { opacity: 1; animation: flackern 1.3s ease-in-out infinite alternate; }
+@keyframes flackern { from { opacity: .6; } to { opacity: 1; } }
 #szene { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; perspective: 1900px; perspective-origin: 50% 42%; }
-#schweb { position: absolute; left: 960px; top: 592px; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
+#schweb { position: absolute; left: 960px; top: 566px; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
 #paket, .k3 { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
 .f { position: absolute; left: 0; top: 0; backface-visibility: hidden; overflow: hidden; }
 .pap { background-color: #a3231f;
@@ -31,7 +46,7 @@ html, body { margin: 0; height: 100%; background: #040c09; overflow: hidden; }
 .band { position: absolute; left: 50%; top: 0; bottom: 0; width: 74px; margin-left: -37px; background: linear-gradient(90deg, #8f6a22 0%, #e9c873 22%, #fff0b8 40%, #d6ad55 62%, #9a7226 100%); box-shadow: 0 0 14px rgba(0,0,0,.35); }
 .oben .band2 { position: absolute; top: 50%; left: 0; right: 0; height: 74px; margin-top: -37px; background: linear-gradient(180deg, #8f6a22 0%, #e9c873 22%, #fff0b8 40%, #d6ad55 62%, #9a7226 100%); }
 .li { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #020806; opacity: .3; will-change: opacity; }
-.naht { position: absolute; left: 0; right: 0; top: 0; height: 16px; background: linear-gradient(180deg, #fff6d6, rgba(255,226,150,0)); opacity: 0; will-change: opacity; }
+.naht { position: absolute; left: 0; right: 0; top: 0; height: 22px; background: linear-gradient(180deg, #fffbe9, rgba(255,226,150,0)); opacity: 0; will-change: opacity; }
 .innen { background: radial-gradient(closest-side, #ffffff 0%, #ffe9a8 55%, #e8c46c 100%); }
 .unten { background-color: #5e1110; }
 .schl { position: absolute; left: 0; top: 0; width: 176px; height: 112px; margin: -112px 0 0 -88px; border: 26px solid #e3bd62; border-radius: 50%; border-top-color: #fff0b8; border-bottom-color: #a67c2b; backface-visibility: visible; }
@@ -39,18 +54,16 @@ html, body { margin: 0; height: 100%; background: #040c09; overflow: hidden; }
 #anh { position: absolute; left: 62%; top: 34%; width: 150px; height: 76px; background: #fbf6ea; color: #7d1716; border-radius: 6px; transform: rotate(-9deg); box-shadow: 0 6px 18px rgba(0,0,0,.45);
   display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 19px; line-height: 1.15; font-style: italic; }
 #anh b { font-style: normal; font-size: 21px; letter-spacing: .02em; }
-#sterne { position: absolute; left: 0; right: 0; top: 958px; display: flex; justify-content: center; gap: 26px; opacity: 0; transition: opacity .5s; }
-#sterne svg { width: 46px; height: 46px; }
-#sterne path { fill: rgba(232,196,108,.16); stroke: rgba(232,196,108,.7); stroke-width: 1.2; transition: fill .25s; }
-#sterne .an path { fill: #ffe9a8; filter: drop-shadow(0 0 10px #ffd68a); }
-#tipp { position: absolute; left: 0; right: 0; top: 1014px; text-align: center; font-size: 38px; letter-spacing: .08em; color: #f7f0de; opacity: 0; transition: opacity .5s; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+#fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#tipp { position: absolute; left: 0; right: 0; top: 988px; text-align: center; font-size: 42px; letter-spacing: .08em; color: #f7f0de; opacity: 0; transition: opacity .5s; text-shadow: 0 2px 18px rgba(0,0,0,.7), 0 0 26px rgba(232,196,108,.35); will-change: transform, opacity; }
+#tipp.pop { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes pop { from { transform: scale(1.4); } to { transform: scale(1); } }
 #karte { position: absolute; left: 1474px; top: 540px; width: 380px; padding: 26px 26px 20px; border-radius: 26px; background: #fbf6ea; color: #14110a; text-align: center; box-shadow: 0 24px 70px rgba(0,0,0,.55), 0 0 0 2px #e8c46c inset; transition: opacity .6s, transform .6s; }
+#karte::before { content: ''; position: absolute; left: -12px; top: -12px; right: -12px; bottom: -12px; border-radius: 36px; border: 3px solid #e8c46c; will-change: opacity; animation: atmen 1.6s ease-in-out infinite alternate; }
 #karte.weg { opacity: 0; transform: translateY(40px) scale(.94); }
 #qr svg { display: block; width: 328px; height: 328px; }
 #karte .k1 { margin: 14px 0 0; font-size: 27px; line-height: 1.2; }
 #karte .k2 { margin: 6px 0 0; font-size: 20px; line-height: 1.2; color: #8a6a1f; font-style: italic; min-height: 24px; }
-#funken { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.fu { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 12px 4px rgba(255,214,138,.8); will-change: transform, opacity; }
 #strahl { position: absolute; left: 960px; top: 0; width: 520px; height: 1080px; margin-left: -260px; opacity: 0; will-change: transform, opacity; transform-origin: 50% 46%;
   background: radial-gradient(closest-side, rgba(255,255,255,.95), rgba(255,233,168,.6) 45%, rgba(255,214,138,0) 100%); }
 #film { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; background: #000; opacity: 0; }
@@ -62,16 +75,22 @@ html, body { margin: 0; height: 100%; background: #040c09; overflow: hidden; }
 </head>
 <body>
 <div id="b">
-  <div id="hg"></div>
-  <div id="kopf">Ein Geschenk für Mama &amp; Papa</div>
-  <div id="schein"></div>
-  <div id="schatten"></div>
-  <div id="szene"><div id="schweb"><div id="paket"></div></div></div>
-  <div id="sterne"></div>
-  <div id="tipp">Schüttelt das Handy, bis es aufgeht!</div>
+  <div id="welt">
+    <div id="hg"></div>
+    <div id="strahlen"><canvas id="r1" width="512" height="512"></canvas><canvas id="r2" width="512" height="512"></canvas></div>
+    <div id="schein"></div>
+    <div id="boden"></div>
+    <div id="kreis"></div>
+    <div id="schatten"></div>
+    <div id="ringH" class="rg"></div>
+    <div id="szene"><div id="schweb"><div id="paket"></div></div></div>
+    <div id="ringV" class="rg"></div>
+    <canvas id="fx" width="960" height="540"></canvas>
+    <div id="kopf">Ein Geschenk für Mama &amp; Papa</div>
+    <div id="tipp">Schüttelt das Handy, bis es aufgeht!</div>
+    <div id="strahl"></div>
+  </div>
   <div id="karte"><div id="qr"></div><p class="k1">Mit der Handy-Kamera scannen</p><p class="k2" id="stand">Verbinde …</p></div>
-  <div id="funken"></div>
-  <div id="strahl"></div>
   <video id="film" playsinline preload="auto"></video>
   <div id="ersatz"><h1>Frohe Weihnachten</h1><p>Mama &amp; Papa</p></div>
   <div id="flut"></div>
@@ -170,6 +189,8 @@ const zufall = n => { let s = ''; const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; f
 const raum = (P.get('r') || zufall(8)).replace(/[^A-Za-z0-9]/g, '').slice(0, 16) || zufall(8);
 const D_DRUCK = parseFloat(P.get('d')) || 0, T_BLATT = 15;   // d: Sekunden vom Druckbefehl bis das Blatt liegt; es soll bei Filmsekunde 15 da sein
 const el = (tag, cls, par, css) => { const e = document.createElement(tag); if (cls) e.className = cls; if (css) e.style.cssText = css; if (par) par.appendChild(e); return e; };
+const GRAD = Math.PI / 180;
+let sparsam = P.get('sparsam') === '1'; if (sparsam) B.classList.add('sparsam');   // schafft der Stick die Bilder nicht, wird von selbst gespart
 
 // ---- Buehne an den Bildschirm anpassen
 function passen() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); B.style.transform = 'scale(' + k + ')'; }
@@ -184,6 +205,28 @@ addEventListener('resize', passen); passen();
   }
   for (let i = 0; i < 34; i++) { const d = 3 + r() * 6; el('div', 'sn', hg, `left:${r() * 1920 - 30}px;width:${d}px;height:${d}px;opacity:${.25 + r() * .5};animation-duration:${9 + r() * 11}s;animation-delay:${-r() * 20}s`); }
 })();
+
+// ---- Lichtstrahlen hinter dem Paket: zwei Scheiben aus Lichtkeilen, einmal gemalt und danach nur noch gedreht
+const strahlen = $('strahlen'), r1 = $('r1'), r2 = $('r2');
+(() => {
+  let s = 31; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (const c of [r1, r2]) {
+    const g = c.getContext('2d'); g.translate(256, 256);
+    for (let i = 0; i < 24; i++) {
+      const a = r() * 6.2832, w = .025 + r() * .1, al = .07 + r() * .22, v = g.createRadialGradient(0, 0, 30, 0, 0, 256);
+      v.addColorStop(0, `rgba(255,240,186,${al})`); v.addColorStop(.5, `rgba(255,214,138,${al * .5})`); v.addColorStop(1, 'rgba(255,214,138,0)');
+      g.fillStyle = v; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 256, a - w, a + w); g.closePath(); g.fill();
+    }
+  }
+})();
+
+// ---- Lichterkreis am Boden: zwoelf Lichter, eines je Monat. Jedes Schuetteln fuellt den Kreis weiter, beim zwoelften geht das Paket auf.
+const RING = { x: 960, y: 868, rx: 500, ry: 80 }, lampen = [];
+for (let i = 0; i < 12; i++) {
+  const a = (105 + 30 * i) * GRAD, sx = Math.cos(a), sy = Math.sin(a), x = RING.x + RING.rx * sx, y = RING.y + RING.ry * sy;
+  lampen.push({ e: el('div', 'lt', sy > 0 ? $('ringV') : $('ringH'), `left:${x}px;top:${y}px;transform:scale(${(.8 + .28 * (sy + 1) / 2).toFixed(3)})`), x, y, an: false });
+}
+const LEITER = [523.25, 587.33, 659.26, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093, 2349.32];   // C-Dur wie die Filmmusik: jedes Licht klingt einen Ton hoeher
 
 // ---- Das Paket: ein Kasten mit Deckel, Band und Schleife aus gedrehten Flaechen
 const KW = 400, KH = 300, KD = 400, DW = 432, DH = 84, DD = 432, flaechen = [], naehte = [];
@@ -200,7 +243,7 @@ seite(kasten, KW, KH, `rotateY(180deg) translateZ(${KD / 2}px)`, 'pap', [0, 0, -
 seite(kasten, KD, KH, `rotateY(90deg) translateZ(${KW / 2}px)`, 'pap', [1, 0, 0], NAHT);
 seite(kasten, KD, KH, `rotateY(-90deg) translateZ(${KW / 2}px)`, 'pap', [-1, 0, 0], NAHT);
 seite(kasten, KW, KD, `rotateX(-90deg) translateZ(${KH / 2}px)`, 'unten', [0, 1, 0]);
-const innen = seite(kasten, KW - 6, KD - 6, `rotateX(90deg) translateZ(${KH / 2 - 4}px)`, 'innen', null);
+seite(kasten, KW - 6, KD - 6, `rotateX(90deg) translateZ(${KH / 2 - 4}px)`, 'innen', null);
 kasten.querySelectorAll('.naht').forEach(n => naehte.push(n));
 seite(deckel, DW, DH, `translateZ(${DD / 2}px)`, 'pap dk', [0, 0, 1], '<i class="band"></i>');
 seite(deckel, DW, DH, `rotateY(180deg) translateZ(${DD / 2}px)`, 'pap dk', [0, 0, -1], '<i class="band"></i>');
@@ -212,19 +255,15 @@ for (const a of [0, 90]) for (const s of [-1, 1]) el('div', 'schl', schleife, `t
 el('div', 'knoten', schleife, 'transform:translateZ(2px)'); el('div', 'knoten', schleife, 'transform:rotateY(90deg) translateZ(2px)');
 const DECKEL_Y = -(KH / 2 + DH / 2 - 14);
 
-// ---- Fortschritt: fuenf Sterne
-const sterne = $('sterne');
-for (let i = 0; i < 5; i++) sterne.insertAdjacentHTML('beforeend', '<svg viewBox="-12 -12 24 24"><path d="M0,-11 Q1.8,-1.8 11,0 Q1.8,1.8 0,11 Q-1.8,1.8 -11,0 Q-1.8,-1.8 0,-11 Z"/></svg>');
-
 // ---- Rechnen mit Drehungen im Bildschirm-Raum (x rechts, y unten, z zum Zuschauer)
 const RX = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; };
 const RY = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
 const RZ = a => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; };
 const m3d = m => `matrix3d(${m[0]},${m[3]},${m[6]},0,${m[1]},${m[4]},${m[7]},0,${m[2]},${m[5]},${m[8]},0,0,0,0,1)`;
 const sicht = q => { const m = Q.zuMatrix(q); return [m[0], -m[1], m[2], -m[3], m[4], -m[5], m[6], -m[7], m[8]]; };   // aus dem Raum mit y nach oben in den des Bildschirms
-const GRAD = Math.PI / 180, LICHT = (v => { const n = Math.hypot(...v); return v.map(x => x / n); })([-.5, -.72, .62]);
+const LICHT = (v => { const n = Math.hypot(...v); return v.map(x => x / n); })([-.5, -.72, .62]);
 
-// ---- Ton: Gloeckchen beim Schuetteln, ein Aufstieg und ein Schlag beim Aufgehen
+// ---- Ton: Gloeckchen beim Schuetteln, ein Glockenton je Licht, ein Aufstieg und ein Schlag beim Aufgehen. Alles in C-Dur, der Tonart der Filmmusik.
 // Gloeckchen: vier Schellenklaenge, im Geraet errechnet (keine Tondatei noetig)
 let AC = null, aus = null, schellen = [];
 function ton() {
@@ -254,13 +293,13 @@ function klingeln(k) {
 }
 
 function glocke(f, wann, laut, dauer) {
-  const a = AC, t0 = a.currentTime + wann;
-  [[1, 1], [2.76, .45], [5.4, .22], [8.93, .1]].forEach(([m, g0]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(laut * g0, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + dauer / Math.sqrt(m)); o.connect(g); g.connect(aus); o.start(t0); o.stop(t0 + dauer + .1); });
+  const a = ton(); if (!a) return; const t0 = a.currentTime + wann;
+  [[1, 1], [2.76, .45], [5.4, .22], [8.93, .1]].forEach(([m, g0]) => { if (f * m > 19000) return; const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(laut * g0, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + dauer / Math.sqrt(m)); o.connect(g); g.connect(aus); o.start(t0); o.stop(t0 + dauer + .1); });
 }
 function aufstieg(dauer) {   // helle Glocken steigen auf, darunter schwillt ein Rauschen an
   const a = ton(); if (!a) return;
-  const toene = [880, 1108.7, 1318.5, 1760, 2217.5, 2637, 3520], n = Math.max(7, Math.round(dauer / .11));
-  for (let i = 0; i < n; i++) glocke(toene[i % 7] * (i >= 7 ? 2 : 1), i * dauer / n, .05 + .05 * i / n, .9);
+  const toene = [1046.5, 1318.51, 1567.98, 2093, 2637.02, 3135.96, 4186.01], n = Math.max(7, Math.round(dauer / .11));
+  for (let i = 0; i < n; i++) glocke(toene[i % 7], i * dauer / n, .05 + .05 * i / n, .9);
   const len = Math.floor(a.sampleRate * dauer), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1);
   const q = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t0 = a.currentTime; q.buffer = buf; fl.type = 'bandpass'; fl.Q.value = 1.2;
   fl.frequency.setValueAtTime(500, t0); fl.frequency.exponentialRampToValueAtTime(7000, t0 + dauer); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.22, t0 + dauer);
@@ -270,53 +309,116 @@ function schlag() {   // das Aufplatzen: tiefer Stoss und ein heller Akkord
   const a = ton(); if (!a) return;
   const t0 = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(92, t0); o.frequency.exponentialRampToValueAtTime(38, t0 + .5);
   g.gain.setValueAtTime(.55, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + .7); o.connect(g); g.connect(aus); o.start(t0); o.stop(t0 + .8);
-  [880, 1318.5, 1760, 2637].forEach((f, i) => glocke(f, i * .012, .1, 1.6));
+  [1046.5, 1567.98, 2093, 2637.02].forEach((f, i) => glocke(f, i * .012, .1, 1.6));
+}
+
+// ---- Funken, Lichtringe und springende Funken: auf einer Malflaeche in halber Aufloesung, aus zwei vorgemalten Bildchen
+const fx = $('fx'), g2 = fx.getContext('2d'), T = [], KR = [], SP = [];
+const bildchen = (gr, mal) => { const c = document.createElement('canvas'); c.width = c.height = gr; mal(c.getContext('2d'), gr); return c; };
+const GLUT = bildchen(64, (c, s) => { const v = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); v.addColorStop(0, 'rgba(255,255,255,1)'); v.addColorStop(.2, 'rgba(255,240,186,.9)'); v.addColorStop(.5, 'rgba(255,206,122,.3)'); v.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = v; c.fillRect(0, 0, s, s); });
+const STERN = bildchen(64, (c, s) => {
+  const R = s / 2, q = R * .1; c.translate(R, R);
+  const v = c.createRadialGradient(0, 0, 0, 0, 0, R * .55); v.addColorStop(0, 'rgba(255,236,170,.85)'); v.addColorStop(1, 'rgba(255,214,138,0)'); c.fillStyle = v; c.fillRect(-R, -R, s, s);
+  c.fillStyle = '#fffbe9'; c.beginPath(); c.moveTo(0, -R); c.quadraticCurveTo(q, -q, R, 0); c.quadraticCurveTo(q, q, 0, R); c.quadraticCurveTo(-q, q, -R, 0); c.quadraticCurveTo(-q, -q, 0, -R); c.fill();
+});
+function teil(x, y, vx, vy, o) { if (T.length > (sparsam ? 170 : 380)) return; T.push({ x, y, vx, vy, g: o.g || 0, zug: o.zug || 0, alt: 0, leben: o.leben || 1, gr: o.gr || 20, st: !!o.st, ein: !!o.ein }); }
+function funkeln(n, k, dx, dy, x0, y0) {   // Funken stieben weg: vom Paket oder von der Stelle x0, y0
+  const cx = x0 === undefined ? 960 + px : x0, cy = y0 === undefined ? 540 + py : y0, weit = x0 === undefined ? 1 : .35; if (sparsam) n = Math.ceil(n * .6);
+  for (let i = 0; i < n; i++) { const an = Math.random() * 6.2832, v = (260 + Math.random() * 620) * (.6 + k) * weit; teil(cx + Math.cos(an) * 90 * weit, cy + Math.sin(an) * 70 * weit, Math.cos(an) * v + (dx || 0) * 300, Math.sin(an) * v * .8 - 180 * weit + (dy || 0) * 300, { g: 900, zug: 1.5, leben: .5 + Math.random() * .7, gr: (14 + Math.random() * 26) * (weit < 1 ? .7 : 1), st: Math.random() < .35 }); }
+}
+function welle(x, y, r, dauer, dick) { KR.push({ x, y, r, alt: 0, leben: dauer, dick }); }   // ein Lichtring breitet sich am Boden aus
+function springen(i) { SP.push({ x0: 960 + px, y0: 450 + py, x1: lampen[i].x, y1: lampen[i].y, alt: 0, leben: .34, i }); }   // ein Funke springt vom Paket zu einem Licht
+function zuenden(i) {
+  const L = lampen[i]; if (L.an || i >= gestartet || stufe !== 'warten') return;
+  L.an = true; L.e.classList.add('an'); glocke(LEITER[i], 0, .1, 1.2); funkeln(8, .2, 0, 0, L.x, L.y - 6); welle(L.x, L.y, 110, .5, 3);
+}
+function platzen(cx, cy, M) {   // der Deckel fliegt weg: eine Fontaene aus Funken schiesst aus der Oeffnung, in die Richtung, in die das Paket gerade zeigt
+  const n = sparsam ? 110 : 220, ox = -M[1], oy = -M[4], mitte = Math.atan2(oy, ox), mx = cx + 195 * ox, my = cy + 195 * oy;
+  for (let i = 0; i < n; i++) { const an = mitte + (Math.random() - .5) * 2.1, v = 600 + Math.random() * 1700, q = (Math.random() - .5) * 440; teil(mx + M[0] * q, my + M[3] * q, Math.cos(an) * v, Math.sin(an) * v, { g: 1500, zug: .9, leben: .6 + Math.random() * .8, gr: 14 + Math.random() * 34, st: Math.random() < .4 }); }
+  welle(960, 868, 1300, .7, 14); welle(960, 868, 900, .9, 8); stoss = .1;
+}
+function malen(dt, t, glut, nx, ny, rollen) {
+  g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, 960, 540); g2.setTransform(.5, 0, 0, .5, 0, 0); g2.globalCompositeOperation = 'lighter';
+  if (glut > .02) { g2.save(); g2.translate(nx, ny); g2.rotate(rollen); g2.globalAlpha = Math.min(1, glut * .9); g2.drawImage(GLUT, -370, -75, 740, 150); g2.restore(); }   // Licht dringt aus dem Spalt unter dem Deckel
+  for (let i = KR.length - 1; i >= 0; i--) {
+    const k = KR[i]; k.alt += dt; const u = k.alt / k.leben; if (u >= 1) { KR.splice(i, 1); continue; }
+    const r = k.r * (1 - Math.pow(1 - u, 3)); g2.globalAlpha = (1 - u) * .8; g2.strokeStyle = '#ffe9a8'; g2.lineWidth = k.dick * (1 - u) + 1; g2.beginPath(); g2.ellipse(k.x, k.y, r, r * .16, 0, 0, 6.2832); g2.stroke();
+  }
+  for (let i = SP.length - 1; i >= 0; i--) {
+    const s = SP[i]; s.alt += dt; const u = Math.min(1, s.alt / s.leben), mx = (s.x0 + s.x1) / 2, my = Math.min(s.y0, s.y1) - 200;
+    for (let j = 0; j < 8; j++) { const v = Math.max(0, u - j * .035), w = 1 - v, x = w * w * s.x0 + 2 * w * v * mx + v * v * s.x1, y = w * w * s.y0 + 2 * w * v * my + v * v * s.y1, gr = 46 - j * 4; g2.globalAlpha = (1 - j / 8) * .95; g2.drawImage(j ? GLUT : STERN, x - gr / 2, y - gr / 2, gr, gr); }
+    if (u >= 1) { SP.splice(i, 1); zuenden(s.i); }
+  }
+  for (let i = T.length - 1; i >= 0; i--) {
+    const p = T[i]; p.alt += dt; if (p.alt >= p.leben) { T[i] = T[T.length - 1]; T.pop(); continue; }
+    const z = Math.exp(-p.zug * dt); p.vx *= z; p.vy = p.vy * z + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    const u = p.alt / p.leben, gr = p.gr * (p.st ? .7 + .3 * Math.sin(t * 14 + p.leben * 40) : 1);
+    g2.globalAlpha = p.ein ? Math.sin(Math.PI * u) : 1 - u * u; g2.drawImage(p.st ? STERN : GLUT, p.x - gr / 2, p.y - gr / 2, gr, gr);
+  }
+  g2.globalAlpha = 1;
 }
 
 // ---- Zustand
 let stufe = 'warten', E = 0, letzterTreffer = -9, handyDa = false, handyZeit = -9, qSoll = [0, 0, 0, 1], qIst = [0, 0, 0, 1], folgt = 0;
-let px = 0, py = 0, vx = 0, vy = 0, wx = 0, wz = 0, wvx = 0, wvz = 0, aufT = 0, aufDauer = 1.25, filmDa = false, filmLief = false, gedruckt = false, geweckt = false;
-const film = $('film'), flut = $('flut'), strahl = $('strahl'), schein = $('schein'), schatten = $('schatten'), karte = $('karte'), tipp = $('tipp'), funkenEl = $('funken');
+let px = 0, py = 0, vx = 0, vy = 0, wx = 0, wz = 0, wvx = 0, wvz = 0, aufT = 0, aufDauer = 1.7, tPlatz = 1.05, filmDa = false, filmLief = false, gedruckt = false, geweckt = false;
+let stoss = 0, aktVor = 0, ruhig = false, gestartet = 0, letzteLampe = 0, naechsterHops = 4, glitzer = 0, sog = 0, geplatzt = false, w1 = 0, w2 = 0, mittel = .016, lahm = 0, tasteGesagt = false;
+const film = $('film'), flut = $('flut'), strahl = $('strahl'), schein = $('schein'), schatten = $('schatten'), boden = $('boden'), karte = $('karte'), tipp = $('tipp'), welt = $('welt'), schweb = $('schweb');
+const TEXTE = ['Schüttelt das Handy, bis es aufgeht!', 'Weiter! Da drin tut sich was …', 'Gleich geht es auf!'];
 const jetzt = () => performance.now() / 1000;
 const bruecke = (name, arg) => { try { const b = window.FireBrowserBridge; if (b && typeof b[name] === 'function') { b[name](arg === undefined ? '' : String(arg)); return true; } } catch (e) {} return false; };
+function rufen(text) { tipp.textContent = text; tipp.classList.remove('pop'); void tipp.offsetWidth; tipp.classList.add('pop'); }
 
-function funkeln(n, k, dx, dy) {
-  for (let i = 0; i < n; i++) {
-    const e = el('div', 'fu', funkenEl), an = Math.random() * 6.283, v = (220 + Math.random() * 420) * (.6 + k), x = Math.cos(an) * v + dx * 160, y = Math.sin(an) * v * .8 - 120 + dy * 160, gr = .5 + Math.random();
-    const a = e.animate([{ transform: `translate(${960 + px}px,${572 + py}px) scale(${gr})`, opacity: 1 }, { transform: `translate(${960 + px + x * .7}px,${572 + py + y * .7}px) scale(${gr})`, opacity: .9, offset: .5 }, { transform: `translate(${960 + px + x}px,${572 + py + y + 180}px) scale(.2)`, opacity: 0 }], { duration: 600 + Math.random() * 500, easing: 'cubic-bezier(.2,.6,.4,1)' });
-    a.onfinish = () => e.remove();
-  }
-}
 function treffer(k, d, taste) {   // ein Schuettler: k Staerke 0..1, d Richtung im Bild; taste: von der Fernbedienung, zaehlt mehr
   if (stufe !== 'warten') return;
   const t = jetzt(), dx = d ? d[0] : (Math.random() - .5) * 2, dy = d ? -d[1] : (Math.random() - .5);
-  letzterTreffer = t; E = Math.min(1, E + (taste ? .14 : .042 + .05 * k));
-  vx += dx * (900 + 900 * k); vy += dy * (700 + 700 * k); wvx += (Math.random() - .5) * 9 * (.5 + k); wvz += (Math.random() - .5) * 9 * (.5 + k);
+  letzterTreffer = t; E = Math.min(1, E + (taste ? .14 : .024 + .03 * k));
+  vx += dx * (900 + 900 * k); vy += dy * (700 + 700 * k); wvz += dx * 110 * (.5 + k) + (Math.random() - .5) * 60; wvx += dy * 70 * (.5 + k) + (Math.random() - .5) * 40;
+  stoss = Math.min(.07, stoss + .012 + .016 * k);
   klingeln(k); funkeln(6 + Math.round(10 * k), k, dx, dy);
-  if (E >= 1) aufgehen();
+  if (taste && !handyDa && !tasteGesagt) { tasteGesagt = true; tipp.style.opacity = 1; rufen('Weiter OK drücken, bis es aufgeht!'); }
+  if (E >= 1) { aufgehen(); return; }
+  const akt = E >= 2 / 3 ? 2 : E >= 1 / 3 ? 1 : 0;
+  if (akt > aktVor) { aktVor = akt; ruhig = false; aktStufe(akt); }
+  else if (ruhig) { ruhig = false; if (handyDa) rufen(TEXTE[akt]); }
+}
+function aktStufe(n) {   // ein Drittel und zwei Drittel geschafft: das Paket macht einen Satz, ein Lichtring laeuft ueber den Boden
+  stoss = Math.min(.09, stoss + .05); funkeln(60, 1, 0, -.6); welle(960, 868, 900, 1, 10); welle(960, 868, 620, .8, 6);
+  vy -= 1300; wvz += (Math.random() < .5 ? -1 : 1) * 160;
+  (n === 1 ? [523.25, 659.26, 783.99] : [659.26, 783.99, 1046.5, 1318.51]).forEach((f, i) => glocke(f, i * .07, .12, 1.4));
+  tipp.style.opacity = 1; rufen(TEXTE[n]);
 }
 function aufgehen() {
   if (stufe !== 'warten') return;
-  stufe = 'auf'; aufT = jetzt(); senden({ t: 'st', p: 1, z: 'auf' });
-  const mehr = D_DRUCK > T_BLATT ? Math.min(8, D_DRUCK - T_BLATT) : 0;   // braucht der Drucker laenger als der Film, wartet das Paket so lange mit dem Aufplatzen
-  aufDauer = 1.25 + mehr; if (mehr > 0) drucken();
-  aufstieg(aufDauer); tipp.style.opacity = 0; sterne.style.opacity = 0; karte.classList.add('weg');
+  stufe = 'auf'; aufT = jetzt(); senden({ t: 'st', p: 1, z: 'auf', a: 3 });
+  const mehr = D_DRUCK > T_BLATT + 1.7 ? Math.min(8, D_DRUCK - T_BLATT - 1.7) : 0;   // braucht der Drucker laenger als der Film, wartet das Paket so lange mit dem Aufplatzen
+  aufDauer = 1.7 + mehr; tPlatz = aufDauer - .65;
+  aufstieg(tPlatz); tipp.style.opacity = 0; karte.classList.add('weg');
+  for (const L of lampen) { L.an = true; L.e.classList.add('an'); } gestartet = 12; SP.length = 0;
+  welle(960, 868, 1100, .9, 10);
 }
 function drucken() { if (gedruckt) return; gedruckt = true; bruecke('drucken', 'gutschein'); senden({ t: 'druck' }); }
 function filmStart() {
-  stufe = 'film'; senden({ t: 'st', p: 1, z: 'film' }); schlag();
+  stufe = 'film'; senden({ t: 'st', p: 1, z: 'film', a: 3 });
   if (filmDa) { film.style.opacity = 1; film.currentTime = 0; const p = film.play(); if (p && p.catch) p.catch(() => { film.muted = true; film.play().catch(() => {}); }); filmLief = true; }
   else $('ersatz').style.display = 'flex';
-  $('szene').style.display = 'none'; schein.style.display = 'none'; schatten.style.display = 'none'; $('kopf').style.display = 'none'; strahl.style.display = 'none';
+  welt.style.display = 'none'; karte.style.display = 'none'; T.length = 0; KR.length = 0; SP.length = 0;
 }
-film.addEventListener('ended', () => { stufe = 'ende'; senden({ t: 'st', p: 1, z: 'ende' }); });
+film.addEventListener('ended', () => { stufe = 'ende'; senden({ t: 'st', p: 1, z: 'ende', a: 3 }); });
 
 // ---- Bild fuer Bild
 let vorher = jetzt();
 function bild() {
   const t = jetzt(), dt = Math.min(.05, t - vorher); vorher = t;
+  if (stufe === 'film' || stufe === 'ende') {   // der Film laeuft: nur noch das Licht ausblenden und den Druck abpassen
+    const a = Math.max(0, 1 - (t - aufT - aufDauer) / .9); flut.style.opacity = (a * a).toFixed(3);
+    if (!gedruckt && filmLief && D_DRUCK > 0 && film.currentTime >= T_BLATT - D_DRUCK) drucken();
+    requestAnimationFrame(bild); return;
+  }
   // Energie laesst langsam nach, wenn niemand schuettelt
   if (stufe === 'warten' && t - letzterTreffer > 1.4) E = Math.max(0, E - .035 * dt);
+  const akt = E >= 2 / 3 ? 2 : E >= 1 / 3 ? 1 : 0; if (akt < aktVor) aktVor = akt;
+  // Kommt der Stick nicht mit, wird gespart: weniger Funken, kein Schnee
+  mittel += (dt - mittel) * .05; if (!sparsam && t > 4) { lahm = mittel > .042 ? lahm + 1 : 0; if (lahm > 150) { sparsam = true; B.classList.add('sparsam'); } }
   // Federn: Ort und Wackeln
   const F = 150, Dm = 13;
   vx += (-F * px - Dm * vx) * dt; vy += (-F * py - Dm * vy) * dt; px += vx * dt; py += vy * dt;
@@ -325,30 +427,53 @@ function bild() {
   const frisch = t - handyZeit < 1.5; folgt += ((frisch ? 1 : 0) - folgt) * Math.min(1, dt * 4);
   qIst = Q.slerp(qIst, frisch ? qSoll : [0, 0, 0, 1], Math.min(1, dt * 16));
   const ruhe = 1 - folgt, gier = (-30 + Math.sin(t * .5) * 14 * ruhe) * GRAD, nick = (-17 + Math.sin(t * .37) * 3 * ruhe) * GRAD;
-  let k = 0, zit = 0, hub = 0;
-  if (stufe === 'auf') { k = Math.min(1, (t - aufT) / aufDauer); zit = k * k; hub = -40 * k; }
+  // Aufgehen in zwei Teilen: u1 das Anschwellen, u2 das Aufplatzen
+  let u1 = 0, u2 = 0;
+  if (stufe === 'auf') { const ta = t - aufT; u1 = Math.min(1, ta / tPlatz); u2 = Math.max(0, Math.min(1, (ta - tPlatz) / (aufDauer - tPlatz))); }
+  const zit = Math.max(u1 * u1, E > .5 ? (E - .5) * .5 : 0) * (1 - u2), hub = -40 * u1;
   const zx = zit ? Math.sin(t * 61) * .05 * zit : 0, zz = zit ? Math.sin(t * 53 + 1) * .05 * zit : 0;
-  let M = Q.mal(sicht(qIst), Q.mal(RZ(wz * GRAD + zz), Q.mal(RX(nick + wx * GRAD + zx), RY(gier))));
-  const schwebt = Math.sin(t * 1.1) * 14 * (stufe === 'warten' ? 1 : 1 - k), s = 1 + .05 * Math.sin(t * 9) * zit;
-  $('schweb').style.transform = `translate3d(${px}px,${py + schwebt + hub}px,0) scale(${1.3 * s})`;
+  const M = Q.mal(sicht(qIst), Q.mal(RZ(wz * GRAD + zz), Q.mal(RX(nick + wx * GRAD + zx), RY(gier))));
+  const schwebt = Math.sin(t * 1.1) * 14 * (1 - u1), s = 1 + .05 * Math.sin(t * 9) * zit + stoss * 1.2, cx = 960 + px, cy = 566 + py + schwebt + hub;
+  schweb.style.transform = `translate3d(${px.toFixed(2)}px,${(py + schwebt + hub).toFixed(2)}px,0) scale(${(1.3 * s).toFixed(4)})`;
   paket.style.transform = m3d(M);
   for (const fl of flaechen) { const n = fl.n, h = Math.max(0, (M[0] * n[0] + M[1] * n[1] + M[2] * n[2]) * LICHT[0] + (M[3] * n[0] + M[4] * n[1] + M[5] * n[2]) * LICHT[1] + (M[6] * n[0] + M[7] * n[1] + M[8] * n[2]) * LICHT[2]); fl.e.style.opacity = (.66 * Math.pow(1 - h, 1.3)).toFixed(3); }
-  // Deckel: hebt sich mit der Energie einen Spalt, beim Aufgehen fliegt er weg
-  const spalt = E * 10 + (stufe === 'auf' ? k * 26 : 0); let dTr = `translateY(${DECKEL_Y - spalt}px)`;
-  if (stufe === 'auf' && k > .82) { const a = (k - .82) / .18, e2 = a * a; dTr = `translateY(${DECKEL_Y - spalt - 700 * e2}px) rotateX(${-60 * e2}deg) rotateZ(${28 * e2}deg)`; }
+  // Deckel: hebt sich mit der Energie einen Spalt und klappert, beim Aufplatzen schiesst er nach oben weg
+  const spalt = E * 10 + u1 * 26, klapper = stufe === 'warten' && E > .45 ? Math.sin(t * 43) * 2.2 * (E - .45) / .55 : 0;
+  let dTr = `translateY(${(DECKEL_Y - spalt).toFixed(2)}px) rotateZ(${klapper.toFixed(2)}deg)`;
+  if (u2 > 0) { const e2 = 1 - Math.pow(1 - u2, 2.2); dTr = `translateY(${(DECKEL_Y - spalt - 820 * e2).toFixed(1)}px) rotateX(${(-70 * e2).toFixed(1)}deg) rotateZ(${(34 * e2).toFixed(1)}deg)`; }
   deckel.style.transform = dTr;
   const glut = stufe === 'auf' ? 1 : E; for (const n of naehte) n.style.opacity = glut.toFixed(3);
-  schein.style.opacity = (.42 + .5 * glut + .06 * Math.sin(t * 2)).toFixed(3); schein.style.transform = `translate3d(${px}px,${py}px,0) scale(${.8 + .5 * glut})`;
-  schatten.style.transform = `translate3d(${px}px,0,0) scale(${1 - schwebt / 160})`; schatten.style.opacity = (.9 - .25 * glut).toFixed(3);
-  const an = Math.round(E * 5); [...sterne.children].forEach((sv, i) => sv.classList.toggle('an', i < an));
-  if (stufe === 'auf') {
-    const a = Math.max(0, (k - .82) / .18); strahl.style.opacity = Math.min(1, a * 1.6).toFixed(3); strahl.style.transform = `scale(${.4 + 3.4 * a}, ${.6 + 1.2 * a})`;
-    flut.style.opacity = Math.max(0, (k - .9) / .1).toFixed(3);
-    if (k >= 1) filmStart();
-  } else if (stufe === 'film' || stufe === 'ende') {
-    const a = Math.max(0, 1 - (t - aufT - aufDauer) / .9); flut.style.opacity = (a * a).toFixed(3);
-    if (!gedruckt && filmLief && D_DRUCK > 0 && D_DRUCK <= T_BLATT && film.currentTime >= T_BLATT - D_DRUCK) drucken();
+  schein.style.opacity = Math.min(1, .42 + .5 * glut + .06 * Math.sin(t * 2) + stoss * 2).toFixed(3); schein.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) scale(${(.8 + .5 * glut + .6 * u2).toFixed(3)})`;
+  boden.style.opacity = (.1 + .55 * glut).toFixed(3);
+  schatten.style.transform = `translate3d(${px.toFixed(1)}px,0,0) scale(${(1 - (schwebt + hub + py) / 260).toFixed(3)})`; schatten.style.opacity = (.9 - .3 * glut).toFixed(3);
+  // Lichtstrahlen: drehen sich schneller und werden heller, je voller der Kreis ist
+  w1 += dt * (.06 + .7 * glut + 2.4 * u1); w2 -= dt * (.04 + .5 * glut + 1.8 * u1);
+  r1.style.transform = `rotate(${w1.toFixed(4)}rad)`; r2.style.transform = `rotate(${w2.toFixed(4)}rad)`;
+  strahlen.style.opacity = Math.min(1, .3 + .56 * glut + stoss * 3).toFixed(3); strahlen.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) scale(${(.85 + .35 * glut + .5 * u2).toFixed(3)})`;
+  if (stufe === 'warten') {
+    // Lichterkreis: ein Funke springt zum naechsten Licht; laesst die Energie nach, geht das letzte wieder aus
+    const soll = Math.min(12, Math.floor(E * 12 + 1e-6));
+    if (gestartet < soll && t - letzteLampe > .07) { springen(gestartet); gestartet++; letzteLampe = t; }
+    else if (gestartet > 0 && E * 12 < gestartet - .6) { gestartet--; const L = lampen[gestartet]; L.an = false; L.e.classList.remove('an'); }
+    // Ungeduld: tut sich nichts, huepft das Paket von selbst
+    if (t - letzterTreffer > 3.2 && t > naechsterHops) { naechsterHops = t + 2.4 + Math.random() * 1.8; vy -= 900; wvz += (Math.random() < .5 ? -1 : 1) * 70; wvx += 30; funkeln(7, .15, 0, -.4); }
+    if (handyDa && !ruhig && E > .04 && t - letzterTreffer > 2.6) { ruhig = true; rufen('Nicht aufhören!'); }
+    // Funkenstaub steigt rund ums Paket auf, mit der Energie mehr
+    glitzer += dt * (3 + 24 * E) * (sparsam ? .5 : 1);
+    while (glitzer >= 1) { glitzer--; teil(cx + (Math.random() - .5) * 820, 580 + Math.random() * 280, (Math.random() - .5) * 30, -(40 + Math.random() * 90 + 140 * E), { leben: 1.6 + Math.random() * 1.4, gr: 10 + Math.random() * 18, st: Math.random() < .5, ein: true }); }
+  } else {
+    // Aufgehen: erst zieht es Funken von ueberall ins Paket, dann platzt es
+    if (u2 <= 0) { sog += dt * (sparsam ? 60 : 130); while (sog >= 1) { sog--; const an = Math.random() * 6.2832, r = 520 + Math.random() * 380, L = .28 + Math.random() * .22, x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r * .7; teil(x, y, (cx - x) / L, (cy - 60 - y) / L, { leben: L, gr: 12 + Math.random() * 20, st: Math.random() < .5, ein: true }); } }
+    else if (!geplatzt) { geplatzt = true; platzen(cx, cy, M); schlag(); }
+    strahl.style.opacity = Math.min(1, u2 * 3).toFixed(3); strahl.style.transform = `scale(${(.4 + 3.4 * u2).toFixed(3)}, ${(.6 + 1.2 * u2).toFixed(3)})`;
+    flut.style.opacity = Math.pow(Math.max(0, (u2 - .6) / .4), 1.5).toFixed(3);
+    if (!gedruckt && D_DRUCK > 0 && t >= aufT + aufDauer + T_BLATT - D_DRUCK) drucken();
   }
+  // die ganze Buehne: ein Ruck bei jedem Schuetteln, beim Aufplatzen die Fahrt ins Licht
+  stoss *= Math.exp(-9 * dt);
+  welt.style.transform = `scale(${(1 + stoss + .1 * u1 * u1 + 1.3 * u2 * u2 * u2).toFixed(4)})`;
+  malen(dt, t, glut, cx + 1.3 * M[1] * -136, cy + 1.3 * M[4] * -136, Math.atan2(M[3], M[0]));
+  if (stufe === 'auf' && t - aufT >= aufDauer) filmStart();
   requestAnimationFrame(bild);
 }
 
@@ -375,12 +500,16 @@ const urls = P.get('b') ? P.get('b').split(',') : VERMITTLER;
 const funk = Funk(urls, { hoeren: 'ges/' + raum + '/h', senden: 'ges/' + raum + '/t' }, o => {
   if (!o || typeof o.i !== 'string' || typeof o.n !== 'number') return;
   if (o.n <= (gesehen.get(o.i + o.t) || 0)) return; gesehen.set(o.i + o.t, o.n);
-  if (!handyDa && stufe === 'warten') { handyDa = true; karte.classList.add('weg'); tipp.style.opacity = 1; sterne.style.opacity = 1; klingeln(.6); funkeln(14, .6, 0, 0); if (!geweckt) { geweckt = true; bruecke('druckerWecken'); } }
+  if (!handyDa && stufe === 'warten') {   // das erste Handy ist da: das Paket macht einen Freudensprung
+    handyDa = true; karte.classList.add('weg'); tipp.style.opacity = 1; rufen(TEXTE[0]); klingeln(.6); [523.25, 659.26, 783.99, 1046.5].forEach((f, i) => glocke(f, i * .08, .1, 1.2));
+    funkeln(34, .7, 0, -.3); welle(960, 868, 800, .9, 8); stoss = .05; vy -= 1000; wvz += 140; letzterTreffer = jetzt() - 1;
+    if (!geweckt) { geweckt = true; bruecke('druckerWecken'); }
+  }
   if (o.t === 'o' && Array.isArray(o.q) && o.q.length === 4 && o.q.every(Number.isFinite)) { if (!fuehrt || fuehrt === o.i || jetzt() - handyZeit > 2) { fuehrt = o.i; qSoll = o.q; handyZeit = jetzt(); } }   // dem ersten Handy folgt das Paket, schuetteln duerfen alle
   else if (o.t === 's') treffer(Math.max(0, Math.min(1, +o.k || .5)), Array.isArray(o.d) ? [+o.d[0] || 0, +o.d[1] || 0] : null);
 }, n => { $('stand').textContent = n ? 'und dann kräftig schütteln' : 'Verbinde …'; });
 function senden(o) { o.i = 'tv'; o.n = ++sn; funk.senden(o); }
-setInterval(() => senden({ t: 'st', p: +E.toFixed(3), z: stufe }), 250);
+setInterval(() => senden({ t: 'st', p: +E.toFixed(3), z: stufe, a: stufe === 'warten' ? aktVor : 3 }), 250);
 setTimeout(() => { if (!funk.offen()) $('stand').textContent = 'Keine Verbindung: OK-Taste drücken'; }, 9000);
 
 // ---- Der QR-Code zur Handy-Seite
@@ -392,7 +521,7 @@ addEventListener('click', () => { ton(); treffer(.9, null, true); });
 addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { ton(); treffer(.9, null, true); } });
 ton();
 requestAnimationFrame(bild);
-window.__zustand = () => ({ stufe, E, handyDa, filmDa, raum, offen: funk.offen(), gedruckt });
+window.__zustand = () => ({ stufe, E, handyDa, filmDa, raum, offen: funk.offen(), gedruckt, lichter: gestartet, sparsam, funken: T.length, u2: stufe === 'auf' ? Math.max(0, (jetzt() - aufT - tPlatz) / (aufDauer - tPlatz)) : 0 });
 </script>
 </body>
 </html>

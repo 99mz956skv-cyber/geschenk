@@ -161,12 +161,17 @@ function klingeln(k) {
 'use strict';
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), G = Math.PI / 180;
 const raum = location.hash.slice(1).replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
-const ich = Math.random().toString(36).slice(2, 6); let sn = 0, fertig = false, gestartet = false;
+const ich = Math.random().toString(36).slice(2, 6); let sn = 0, fertig = false, gestartet = false, aktH = 0;
+const RUFE = ['Schütteln!', 'Weiter!', 'Fester!'];
 const zeige = id => { for (const s of document.querySelectorAll('.s')) s.classList.toggle('an', s.id === id); };
 const urls = P.get('b') ? P.get('b').split(',') : VERMITTLER;
 const funk = raum ? Funk(urls, { hoeren: 'ges/' + raum + '/t', senden: 'ges/' + raum + '/h' }, o => {
   if (!o || o.t !== 'st') return;
   const an = Math.round((+o.p || 0) * 5); [...$('st5').children].forEach((e, i) => e.classList.toggle('an', i < an));
+  if ((o.a === 0 || o.a === 1 || o.a === 2) && o.a !== aktH && gestartet && !fertig) {   // ein Drittel, zwei Drittel geschafft: der Zuruf wechselt, das Handy brummt
+    aktH = o.a; if (!finger) { $('ruf').textContent = RUFE[o.a]; try { $('ruf').animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'cubic-bezier(.2,1.5,.4,1)' }); } catch (e) {} }
+    if (o.a > 0 && navigator.vibrate) navigator.vibrate([50, 40, 90]);
+  }
   if ((o.z === 'auf' || o.z === 'film' || o.z === 'ende') && !fertig) { fertig = true; zeige('fertig'); if (navigator.vibrate) navigator.vibrate([60, 40, 160]); }
 }, n => { $('hinweis').textContent = n ? '' : 'Verbinde …'; }) : null;
 if (!raum) { $('hinweis').textContent = 'Bitte den Code am Fernseher scannen.'; $('los').style.display = 'none'; }
