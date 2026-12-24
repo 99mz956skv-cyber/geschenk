@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b211a">
+<meta name="robots" content="noindex,nofollow">
+<title>Euer Geschenk</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0b211a; color: #f7f0de; font-family: Georgia, 'Times New Roman', serif; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+body { background: radial-gradient(120% 80% at 50% 38%, #235a47 0%, #123327 45%, #0b211a 75%, #040c09 100%); }
+.s { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 28px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.s.an { display: flex; }
+h1 { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 700; color: #e8c46c; letter-spacing: .02em; }
+h2 { margin: 26px 0 0; font-size: 44px; line-height: 1.1; font-weight: 700; color: #e8c46c; letter-spacing: .04em; }
+p { margin: 16px 0 0; font-size: 20px; line-height: 1.35; max-width: 22em; }
+.klein { font-size: 15px; color: #cdbf9a; min-height: 20px; }
+button { margin-top: 30px; border: 0; border-radius: 999px; padding: 20px 34px; font: 700 22px Georgia, serif; color: #14110a; background: linear-gradient(180deg, #fff0b8, #e8c46c 55%, #c49a3c); box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 2px rgba(255,255,255,.35) inset; }
+button:active { transform: scale(.97); }
+.gl { font-size: 54px; color: #ffe9a8; text-shadow: 0 0 24px rgba(255,214,138,.8); margin-bottom: 14px; }
+#ges { position: relative; width: 240px; height: 250px; will-change: transform; }
+#ges .kk { position: absolute; left: 20px; top: 92px; width: 200px; height: 150px; border-radius: 6px; background: linear-gradient(135deg, #c53a30, #a3231f 50%, #7d1716); box-shadow: 0 22px 40px rgba(0,0,0,.5); }
+#ges .dd { position: absolute; left: 6px; top: 58px; width: 228px; height: 46px; border-radius: 6px; background: linear-gradient(135deg, #d24539, #b02a24 55%, #8a1b19); box-shadow: 0 6px 12px rgba(0,0,0,.35); }
+#ges .bb { position: absolute; left: 100px; top: 58px; width: 40px; height: 184px; background: linear-gradient(90deg, #8f6a22, #e9c873 25%, #fff0b8 45%, #d6ad55 65%, #9a7226); }
+#ges .sl { position: absolute; top: 4px; width: 78px; height: 50px; border: 14px solid #e3bd62; border-top-color: #fff0b8; border-bottom-color: #a67c2b; border-radius: 50%; }
+#ges .sl.a { left: 16px; transform: rotate(-22deg); } #ges .sl.b { left: 118px; transform: rotate(22deg); }
+#ges .kn { position: absolute; left: 100px; top: 40px; width: 40px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #fff0b8, #d6ad55 55%, #8f6a22); }
+#st5 { margin-top: 18px; display: flex; gap: 12px; }
+#st5 i { font-style: normal; font-size: 34px; color: rgba(232,196,108,.25); transition: color .2s, text-shadow .2s; }
+#st5 i.an { color: #ffe9a8; text-shadow: 0 0 14px #ffd68a; }
+</style>
+</head>
+<body>
+<div id="start" class="s an">
+  <div class="gl">✦</div>
+  <h1>Ein Geschenk wartet auf euch</h1>
+  <p>Nehmt es in die Hand und schüttelt es, bis es aufgeht.</p>
+  <button id="los">Geschenk nehmen</button>
+  <p class="klein" id="hinweis"></p>
+</div>
+<div id="spiel" class="s">
+  <div id="ges"><div class="kk"></div><div class="bb"></div><div class="dd"></div><div class="sl a"></div><div class="sl b"></div><div class="kn"></div></div>
+  <h2 id="ruf">Schütteln!</h2>
+  <div id="st5"><i>✦</i><i>✦</i><i>✦</i><i>✦</i><i>✦</i></div>
+  <p class="klein" id="modus"></p>
+</div>
+<div id="fertig" class="s"><div class="gl">✦</div><h1>Schaut zum Fernseher!</h1></div>
+<script>
+// Winziger MQTT-Client ueber WebSocket: verbinden, ein Thema hoeren, auf ein Thema senden (QoS 0).
+// Er haengt an mehreren oeffentlichen Vermittlern zugleich; jede Nachricht geht ueber alle, der Empfaenger nimmt die erste.
+function Funk(urls, thema, empfang, status) {
+  const enc = new TextEncoder(), dec = new TextDecoder(), L = [];
+  const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const pkt = (kopf, body) => { const out = [kopf]; let n = body.length; do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; out.push(d); } while (n > 0); return new Uint8Array(out.concat(body)); };
+  let zu = false;
+  const offen = () => L.filter(l => l.ok).length;
+  function eine(url) {
+    const l = { url, ok: false, ws: null, puf: new Uint8Array(0), warte: 800 }; L.push(l);
+    const auf = () => {
+      if (zu) return;
+      let ws;
+      try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(auf, 4000); return; }
+      l.ws = ws; ws.binaryType = 'arraybuffer'; l.puf = new Uint8Array(0);
+      ws.onopen = () => ws.send(pkt(0x10, [...str('MQTT'), 4, 2, 0, 50, ...str('g' + Math.random().toString(36).slice(2, 12))]));
+      ws.onmessage = ev => {
+        const neu = new Uint8Array(ev.data), b = new Uint8Array(l.puf.length + neu.length); b.set(l.puf); b.set(neu, l.puf.length);
+        let i = 0;
+        for (;;) {
+          if (b.length - i < 2) break;
+          let n = 0, m = 1, j = i + 1, d, halb = false;
+          do { if (j >= b.length) { halb = true; break; } d = b[j++]; n += (d & 127) * m; m *= 128; } while (d & 128);
+          if (halb || b.length - j < n) break;
+          const typ = b[i] >> 4;
+          if (typ === 2) {
+            if (b[j + 1] === 0) { ws.send(pkt(0x82, [0, 1, ...str(thema.hoeren), 0])); l.ok = true; l.warte = 800; if (status) status(offen()); }
+            else ws.close();
+          } else if (typ === 3) {
+            const tl = (b[j] << 8) | b[j + 1], qos = (b[i] >> 1) & 3, p0 = j + 2 + tl + (qos ? 2 : 0);
+            let o = null; try { o = JSON.parse(dec.decode(b.subarray(p0, j + n))); } catch (e) {}
+            if (o) empfang(o);
+          }
+          i = j + n;
+        }
+        l.puf = b.slice(i);
+      };
+      ws.onclose = () => { const war = l.ok; l.ok = false; if (war && status) status(offen()); if (!zu) setTimeout(auf, l.warte); l.warte = Math.min(5000, l.warte * 1.7); };
+      ws.onerror = () => { try { ws.close(); } catch (e) {} };
+    };
+    auf();
+    l.ping = setInterval(() => { if (l.ok && l.ws.readyState === 1) l.ws.send(new Uint8Array([0xC0, 0])); }, 20000);
+  }
+  urls.forEach(eine);
+  return {
+    senden(o) {
+      const p = pkt(0x30, [...str(thema.senden), ...enc.encode(JSON.stringify(o))]); let n = 0;
+      for (const l of L) if (l.ok && l.ws.readyState === 1) { try { l.ws.send(p); n++; } catch (e) {} }
+      return n;
+    },
+    offen,
+    ende() { zu = true; L.forEach(l => { clearInterval(l.ping); try { l.ws.close(); } catch (e) {} }); }
+  };
+}
+const VERMITTLER = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+// Drehung: Quaternion [x, y, z, w] <-> Matrix (Zeilen), und sanftes Nachfuehren
+const Q = {
+  ausMatrix(m) {
+    const t = m[0] + m[4] + m[8]; let x, y, z, w;
+    if (t > 0) { const s = Math.sqrt(t + 1) * 2; w = s / 4; x = (m[7] - m[5]) / s; y = (m[2] - m[6]) / s; z = (m[3] - m[1]) / s; }
+    else if (m[0] > m[4] && m[0] > m[8]) { const s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; w = (m[7] - m[5]) / s; x = s / 4; y = (m[1] + m[3]) / s; z = (m[2] + m[6]) / s; }
+    else if (m[4] > m[8]) { const s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; w = (m[2] - m[6]) / s; x = (m[1] + m[3]) / s; y = s / 4; z = (m[5] + m[7]) / s; }
+    else { const s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; w = (m[3] - m[1]) / s; x = (m[2] + m[6]) / s; y = (m[5] + m[7]) / s; z = s / 4; }
+    return [x, y, z, w];
+  },
+  zuMatrix(q) {
+    const [x, y, z, w] = q;
+    return [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
+  },
+  slerp(a, b, k) {
+    let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const s = d < 0 ? -1 : 1; d = Math.abs(d);
+    let ka = 1 - k, kb = k;
+    if (d < .9995) { const th = Math.acos(d), si = Math.sin(th); ka = Math.sin((1 - k) * th) / si; kb = Math.sin(k * th) / si; }
+    const o = [a[0] * ka + b[0] * kb * s, a[1] * ka + b[1] * kb * s, a[2] * ka + b[2] * kb * s, a[3] * ka + b[3] * kb * s], n = Math.hypot(o[0], o[1], o[2], o[3]) || 1;
+    return [o[0] / n, o[1] / n, o[2] / n, o[3] / n];
+  },
+  mal(a, b) { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); return o; },
+  T(m) { return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]; }
+};
+
+</script>
+<script>
+// Gloeckchen: vier Schellenklaenge, im Geraet errechnet (keine Tondatei noetig)
+let AC = null, aus = null, schellen = [];
+function ton() {
+  if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return AC; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  aus = AC.createGain(); aus.gain.value = window.TON_AUS ? 0 : .85; aus.connect(AC.destination);
+  let s = 99; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let v = 0; v < 4; v++) {   // vier Schellenklaenge: mehrere kleine Gloeckchen, jedes mit ein paar hellen Teiltoenen, die kurz nacheinander angeschlagen werden
+    const sr = AC.sampleRate, n = Math.floor(sr * .7), buf = AC.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    for (let g = 0; g < 6; g++) {
+      const f0 = 2300 + r() * 2600, teil = [1, 1.47 + r() * .1, 2.09 + r() * .15, 2.83 + r() * .2], schlaege = 2 + Math.floor(r() * 3);
+      for (let k = 0; k < schlaege; k++) {
+        const t0 = r() * .09 + k * (.035 + r() * .05), a0 = (.5 + r() * .5) * Math.pow(.62, k), i0 = Math.floor(t0 * sr);
+        for (let p = 0; p < teil.length; p++) { const w = 2 * Math.PI * f0 * teil[p] / sr, tau = (.09 + r() * .12) / (1 + p * .5), ap = a0 / (1 + p * .8); for (let i = i0; i < n; i++) { const t = (i - i0) / sr; d[i] += ap * Math.sin(w * (i - i0)) * Math.exp(-t / tau); } }
+        for (let i = i0; i < Math.min(n, i0 + 260); i++) d[i] += a0 * .5 * (r() * 2 - 1) * (1 - (i - i0) / 260);
+      }
+    }
+    let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= .7 / mx;
+    schellen.push(buf);
+  }
+  return AC;
+}
+function klingeln(k) {
+  const a = ton(); if (!a || !schellen.length) return;
+  const q = a.createBufferSource(), g = a.createGain(); q.buffer = schellen[Math.floor(Math.random() * schellen.length)]; q.playbackRate.value = .92 + Math.random() * .16;
+  g.gain.value = .16 + .34 * k; q.connect(g); g.connect(aus); q.start();
+}
+
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), G = Math.PI / 180;
+const raum = location.hash.slice(1).replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
+const ich = Math.random().toString(36).slice(2, 6); let sn = 0, fertig = false, gestartet = false;
+const zeige = id => { for (const s of document.querySelectorAll('.s')) s.classList.toggle('an', s.id === id); };
+const urls = P.get('b') ? P.get('b').split(',') : VERMITTLER;
+const funk = raum ? Funk(urls, { hoeren: 'ges/' + raum + '/t', senden: 'ges/' + raum + '/h' }, o => {
+  if (!o || o.t !== 'st') return;
+  const an = Math.round((+o.p || 0) * 5); [...$('st5').children].forEach((e, i) => e.classList.toggle('an', i < an));
+  if ((o.z === 'auf' || o.z === 'film' || o.z === 'ende') && !fertig) { fertig = true; zeige('fertig'); if (navigator.vibrate) navigator.vibrate([60, 40, 160]); }
+}, n => { $('hinweis').textContent = n ? '' : 'Verbinde …'; }) : null;
+if (!raum) { $('hinweis').textContent = 'Bitte den Code am Fernseher scannen.'; $('los').style.display = 'none'; }
+const senden = o => { if (!funk) return; o.i = ich; o.n = ++sn; funk.senden(o); };
+
+// ---- Lage des Handys: als Drehung gegenueber dem Moment, in dem es in die Hand genommen wurde, gesehen von jemandem, der auf den Fernseher schaut
+const RZ = a => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; }, RX = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; }, RY = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
+let R0 = null, Bm = null, Rj = null, qAkt = null, lebt = false, finger = false;
+function basis(R) {   // wohin der Mensch schaut: dorthin, wohin Oberkante und Rueckseite des Handys zusammen zeigen, auf den Boden gelegt
+  const fx0 = R[1] - R[2], fy0 = R[4] - R[5]; let fx = fx0, fy = fy0, n = Math.hypot(fx, fy);
+  if (n < .2) { fx = R[1]; fy = R[4]; n = Math.hypot(fx, fy); } if (n < .2) { fx = 0; fy = 1; n = 1; }
+  fx /= n; fy /= n; return [fy, 0, -fx, -fx, 0, -fy, 0, 1, 0];
+}
+function lageAus(alpha, beta, gamma) {
+  const R = Q.mal(RZ(alpha * G), Q.mal(RX(beta * G), RY(gamma * G)));
+  if (!R0) { R0 = R; Bm = basis(R); }
+  Rj = R; return Q.ausMatrix(Q.mal(Q.T(Bm), Q.mal(Q.mal(R, Q.T(R0)), Bm)));
+}
+function lage(e) { if (e.alpha == null || e.beta == null || e.gamma == null) return; lebt = true; qAkt = lageAus(e.alpha, e.beta, e.gamma); }
+
+// ---- Schuetteln erkennen
+let grav = [0, 0, 0], letzter = 0;
+function bewegung(e) {
+  const a = e.acceleration; let v;
+  if (a && a.x != null) v = [a.x, a.y, a.z];
+  else { const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; const w = [g.x, g.y, g.z]; grav = grav.map((q, i) => q * .9 + w[i] * .1); v = [w[0] - grav[0], w[1] - grav[1], w[2] - grav[2]]; }
+  lebt = true;
+  const m = Math.hypot(v[0], v[1], v[2]), t = performance.now();
+  if (m > 10 && t - letzter > 130) {
+    let d = null;
+    if (Rj && Bm) { const w = [Rj[0] * v[0] + Rj[1] * v[1] + Rj[2] * v[2], Rj[3] * v[0] + Rj[4] * v[1] + Rj[5] * v[2], Rj[6] * v[0] + Rj[7] * v[1] + Rj[8] * v[2]], x = Bm[0] * w[0] + Bm[3] * w[1] + Bm[6] * w[2], y = Bm[1] * w[0] + Bm[4] * w[1] + Bm[7] * w[2], n = Math.hypot(x, y) || 1; d = [+(x / n).toFixed(2), +(y / n).toFixed(2)]; }
+    schuettel(Math.max(.15, Math.min(1, (m - 8) / 22)), d);
+  }
+}
+function schuettel(k, d) {
+  if (fertig) return; letzter = performance.now();
+  senden({ t: 's', k: +k.toFixed(2), d });
+  klingeln(k); if (navigator.vibrate) navigator.vibrate(25);
+  const dx = d ? d[0] : (Math.random() - .5) * 2;
+  $('ges').animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${dx * 26}px,${-10 * k}px) rotate(${dx * 9}deg)` }, { transform: `translate(${-dx * 14}px,4px) rotate(${-dx * 5}deg)` }, { transform: 'translate(0,0) rotate(0)' }], { duration: 320, easing: 'ease-out' });
+}
+
+// ---- Ersatz ohne Sensoren: mit dem Finger wischen dreht das Paket, schnelles Hin und Her schuettelt es
+function fingerModus() {
+  if (finger) return; finger = true; $('ruf').textContent = 'Schnell hin und her wischen!'; $('modus').textContent = 'Dieses Handy gibt seine Bewegung nicht frei, der Finger geht genauso.';
+  let lx = 0, ly = 0, lt = 0, lv = 0;
+  const bew = e => {
+    const p = e.touches ? e.touches[0] : e; if (!p) return; const t = performance.now(), x = p.clientX, y = p.clientY;
+    const gier = (x / innerWidth - .5) * 1.4, nick = (y / innerHeight - .5) * .9; qAkt = Q.ausMatrix(Q.mal(RY(gier), RX(nick)));
+    if (lt) { const dt = Math.max(1, t - lt), v = (x - lx) / dt; if (Math.abs(v) > .7 && (v * lv < 0 || t - letzter > 220) && t - letzter > 130) schuettel(Math.max(.3, Math.min(1, Math.abs(v) / 3)), [Math.sign(v), 0]); if (Math.abs(v) > .25) lv = v; }
+    lx = x; ly = y; lt = t; if (e.cancelable) e.preventDefault();
+  };
+  addEventListener('touchmove', bew, { passive: false }); addEventListener('mousemove', e => { if (e.buttons) bew(e); });
+  addEventListener('touchstart', e => { lt = 0; if (performance.now() - letzter > 200 && gestartet) schuettel(.5, null); }, { passive: true });
+}
+
+// ---- Los: der Tipp auf den Knopf gibt Ton und Sensoren frei
+$('los').addEventListener('click', async () => {
+  if (gestartet) return; gestartet = true; ton();
+  let ok = false;
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      ok = (await DeviceMotionEvent.requestPermission()) === 'granted';
+      if (ok && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { try { await DeviceOrientationEvent.requestPermission(); } catch (e) {} }
+    } else ok = typeof DeviceMotionEvent !== 'undefined' && window.isSecureContext !== false;
+  } catch (e) { ok = false; }
+  zeige('spiel'); senden({ t: 'hi', m: ok ? 's' : 'f' }); klingeln(.5);
+  if (ok) { addEventListener('devicemotion', bewegung); addEventListener('deviceorientation', lage); setTimeout(() => { if (!lebt) fingerModus(); }, 1800); }
+  else fingerModus();
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+});
+// Lage 25-mal je Sekunde senden; doppelt tippen richtet neu aus
+setInterval(() => { if (gestartet && !fertig && qAkt) senden({ t: 'o', q: qAkt.map(x => +x.toFixed(4)) }); }, 40);
+$('ges').addEventListener('dblclick', () => { R0 = null; });
+window.__test = { lageAus, basis, schuettel, zustand: () => ({ gestartet, fertig, finger, lebt, offen: funk ? funk.offen() : 0 }) };
+</script>
+</body>
+</html>
