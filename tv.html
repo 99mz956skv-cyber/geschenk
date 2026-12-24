@@ -370,13 +370,13 @@ function bild() {
 })();
 
 // ---- Verbindung zum Handy
-const gesehen = new Map(); let sn = 0;
+const gesehen = new Map(); let sn = 0, fuehrt = '';
 const urls = P.get('b') ? P.get('b').split(',') : VERMITTLER;
 const funk = Funk(urls, { hoeren: 'ges/' + raum + '/h', senden: 'ges/' + raum + '/t' }, o => {
   if (!o || typeof o.i !== 'string' || typeof o.n !== 'number') return;
   if (o.n <= (gesehen.get(o.i + o.t) || 0)) return; gesehen.set(o.i + o.t, o.n);
   if (!handyDa && stufe === 'warten') { handyDa = true; karte.classList.add('weg'); tipp.style.opacity = 1; sterne.style.opacity = 1; klingeln(.6); funkeln(14, .6, 0, 0); if (!geweckt) { geweckt = true; bruecke('druckerWecken'); } }
-  if (o.t === 'o' && Array.isArray(o.q) && o.q.length === 4 && o.q.every(Number.isFinite)) { qSoll = o.q; handyZeit = jetzt(); }
+  if (o.t === 'o' && Array.isArray(o.q) && o.q.length === 4 && o.q.every(Number.isFinite)) { if (!fuehrt || fuehrt === o.i || jetzt() - handyZeit > 2) { fuehrt = o.i; qSoll = o.q; handyZeit = jetzt(); } }   // dem ersten Handy folgt das Paket, schuetteln duerfen alle
   else if (o.t === 's') treffer(Math.max(0, Math.min(1, +o.k || .5)), Array.isArray(o.d) ? [+o.d[0] || 0, +o.d[1] || 0] : null);
 }, n => { $('stand').textContent = n ? 'und dann kräftig schütteln' : 'Verbinde …'; });
 function senden(o) { o.i = 'tv'; o.n = ++sn; funk.senden(o); }

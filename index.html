@@ -238,8 +238,8 @@ $('los').addEventListener('click', async () => {
   else fingerModus();
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
 });
-// Lage 25-mal je Sekunde senden; doppelt tippen richtet neu aus
-setInterval(() => { if (gestartet && !fertig && qAkt) senden({ t: 'o', q: qAkt.map(x => +x.toFixed(4)) }); }, 40);
+// Lage 20-mal je Sekunde senden; doppelt tippen richtet neu aus
+setInterval(() => { if (gestartet && !fertig && qAkt) senden({ t: 'o', q: qAkt.map(x => +x.toFixed(4)) }); }, 50);
 $('ges').addEventListener('dblclick', () => { R0 = null; });
 window.__test = { lageAus, basis, schuettel, zustand: () => ({ gestartet, fertig, finger, lebt, offen: funk ? funk.offen() : 0 }) };
 </script>
