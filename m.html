@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#050a14">
+<meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Die Mühle</title>
 <style>
@@ -36,6 +37,7 @@ a, .link { color: #e8c46c; font-size: 21px; text-decoration: underline; text-und
 #funk i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.16); } #funk i.an { background: #6fc2ff; } #funk i.gold { background: #e8c46c; }
 #feld { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; display: none; align-items: center; justify-content: center; color: #b9c3d3; font-size: 20px; font-style: italic; border-top: 1px solid rgba(232,196,108,.3); background: rgba(6,12,22,.5); }
 #feld.an { display: flex; }
+.warn { display: none; margin: 8px 0 0; padding: 10px 14px; border: 2px solid #ff8a5c; border-radius: 8px; color: #ffe1d2; font-size: 20px; line-height: 1.2; background: rgba(120,30,10,.4); max-width: 19em; }
 #liste { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: calc(26px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom)); text-align: center; }
 #liste.an { display: block; }
 #liste h2 { margin: 10px 0 4px; font: 700 34px/1.15 Cinzel, Georgia, serif; letter-spacing: .08em; color: #f1cf7a; }
@@ -52,6 +54,7 @@ a, .link { color: #e8c46c; font-size: 21px; text-decoration: underline; text-und
 <div class="seite an" id="sStart">
   <div class="klein">Die Mühle</div>
   <h1 id="name">PAPA</h1>
+  <p class="warn" id="falsch"></p>
   <p>Halte dein Handy hochkant vor dich, der Bildschirm zeigt zu dir.</p>
   <div id="knopf">ZUGRIFF ERLAUBEN</div>
   <p class="leise" id="startInfo">Danach bist du am Balken.</p>
@@ -60,6 +63,7 @@ a, .link { color: #e8c46c; font-size: 21px; text-decoration: underline; text-und
 <div class="seite" id="sBereit">
   <div class="klein">Die Mühle</div>
   <h1 id="name2">PAPA</h1>
+  <p class="warn" id="falsch2"></p>
   <div id="ring"><div id="pfeil"></div><div id="was">BEREIT</div></div>
   <div id="stand">&nbsp;</div>
   <p class="leise" id="info">Schau zum Fernseher.</p>
@@ -218,14 +222,30 @@ function NetzHand(raum, urls, ich, cb) {
 </script>
 <script>
 'use strict';
-const WER = 'm' || 'p';
+const CHIP = 'm' || 'p'; let wer = CHIP;   // CHIP: welcher Chip gescannt wurde; wer: welche Rolle der Fernseher diesem Handy gibt (normalerweise dieselbe)
 const $ = id => document.getElementById(id), roh = location.hash.slice(1), HP = new URLSearchParams(roh.includes('=') ? roh : 'r=' + roh);
-const raum = (HP.get('r') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 16), NAME = WER === 'p' ? 'PAPA' : 'MAMA';
-const ich = WER + Math.random().toString(36).slice(2, 8), klemme = (v, a, b) => v < a ? a : v > b ? b : v;
-$('name').textContent = $('name2').textContent = NAME; $('anrede').textContent = (WER === 'p' ? 'Lieber Papa' : 'Liebe Mama') + ', dieser Chip ist dein Gutschein.';
+const raum = (HP.get('r') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
+let ich = null; try { ich = sessionStorage.getItem('muehle-ich'); } catch (e) {}
+if (!ich) { ich = 'h' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('muehle-ich', ich); } catch (e) {} }
+const klemme = (v, a, b) => v < a ? a : v > b ? b : v;
+// Handy-Marke als Absicherung fuer vertauschte Chips: Samsung = Papa, anderes Android = Mama, sonst unbekannt
+let marke = '?';
+(function () {
+  const ua = navigator.userAgent || '', sam = m => /^(SAMSUNG|SM-|GT-|SC-|SCV|SGH-|SCH-|SHV-)/i.test(m);
+  const setze = m => { m = (m || '').replace(/ Build\/.*$/, '').trim(); if (!m || /^(K|Mobile|Tablet|TV|wv|U|Linux|rv:.*|[a-z]{2}([-_][a-z]{2})?)$/i.test(m)) return false; marke = sam(m) ? 's' : 'a'; return true; };
+  if (/SamsungBrowser|SAMSUNG/i.test(ua)) marke = 's';
+  else { const k = /\(([^)]*Android[^)]*)\)/.exec(ua); if (k) { const t = k[1].split(';').map(x => x.trim()), i = t.findIndex(x => /^Android/i.test(x)); for (let j = i + 1; i >= 0 && j < t.length; j++) if (setze(t[j])) break; } }
+  try { if (marke !== 's' && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model']).then(d => { if (/Android/i.test(ua) || (navigator.userAgentData.platform || '') === 'Android') setze(d && d.model); }).catch(() => {}); } catch (e) {}
+  if (/^[sa?]$/.test(HP.get('h') || '')) marke = HP.get('h');
+})();
+function rolle(w) {
+  wer = w; $('name').textContent = $('name2').textContent = w === 'p' ? 'PAPA' : 'MAMA'; $('anrede').textContent = (w === 'p' ? 'Lieber Papa' : 'Liebe Mama') + ', dieser Chip ist dein Gutschein.';
+  const f = w !== CHIP; for (const id of ['falsch', 'falsch2']) { $(id).style.display = f ? 'block' : 'none'; $(id).textContent = f ? 'Falscher Chip: Das ist ' + (CHIP === 'p' ? 'Papas' : 'Mamas') + ' Chip. Bitte tauscht die Chips. Dein Handy bleibt verbunden, du musst nichts neu scannen.' : ''; }
+}
 const KUCHEN = [['Januar', 'Zitronen-Quark-Kuchen', 'frisch und leicht'], ['Februar', 'Schoko-Bananenbrot', 'saftig und schokoladig'], ['März', 'Karottenkuchen mit Skyr-Creme', 'mit Nüssen und Zimt'], ['April', 'Erdbeer-Käsekuchen', 'cremig, mit frischen Erdbeeren'], ['Mai', 'Rhabarber-Streusel', 'mit Haferflocken-Streuseln'], ['Juni', 'Himbeer-Joghurt-Torte', 'kühl und fruchtig'], ['Juli', 'Pfirsich-Quark-Schnitte', 'sommerlich leicht'], ['August', 'Heidelbeer-Hafer-Kuchen', 'mit ganz vielen Beeren'], ['September', 'Zwetschgen-Dinkel-Blech', 'wie früher, nur fitter'], ['Oktober', 'Apfel-Zimt-Kuchen', 'duftet nach Herbst'], ['November', 'Nuss-Schoko-Brownies', 'mit viel Eiweiß'], ['Dezember', 'Bratapfel-Käsekuchen', 'zum Fest']];
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 $('kuchen').innerHTML = KUCHEN.map((k, i) => `<li><b>${ROM[i]}</b><div><span>${k[0].toUpperCase()}</span><strong>${k[1]}</strong><em>${k[2]}</em></div></li>`).join('');
+rolle(CHIP);
 const zeige = n => { for (const s of ['sStart', 'sBereit']) $(s).classList.toggle('an', s === n); $('liste').classList.toggle('an', n === 'liste'); };
 $('zurListe').addEventListener('click', () => zeige('liste')); $('listeLink').addEventListener('click', () => zeige('liste')); let bereitSeit = 0; $('zurueck').addEventListener('click', () => zeige(bereit ? 'sBereit' : 'sStart'));
 
@@ -270,8 +290,8 @@ feld.addEventListener('pointermove', e => { if (!e.buttons && e.pointerType === 
 // ---------------- Verbindung
 const urls = HP.get('b') ? HP.get('b').split(',') : VERMITTLER;
 let st = { z: '', m: 0, r: 1, g: [0, 0], ok: 0 }, tvGesehen = 0;
-const netz = NetzHand(raum, urls, ich, { status(o) { if (o.t === 'st') { st = o; tvGesehen = Date.now(); } else if (o.t === 'ev') { if (o.e === 'monat' && navigator.vibrate) navigator.vibrate(60); if (o.e === 'bruch' && navigator.vibrate) navigator.vibrate([200, 80, 400]); } } });
-setInterval(() => netz.senden({ t: 'hi', w: WER, b: bereit ? 1 : 0 }), 700);
+const netz = NetzHand(raum, urls, ich, { status(o) { if (o.t === 'st') { st = o; tvGesehen = Date.now(); if (o.ro) { const k = o.ro.indexOf(ich); if (k >= 0 && (k === 0 ? 'p' : 'm') !== wer) rolle(k === 0 ? 'p' : 'm'); } } else if (o.t === 'ev') { if (o.e === 'monat' && navigator.vibrate) navigator.vibrate(60); if (o.e === 'bruch' && navigator.vibrate) navigator.vibrate([200, 80, 400]); } } });
+setInterval(() => netz.senden({ t: 'hi', w: CHIP, h: marke, b: bereit ? 1 : 0 }), 700);
 let sperre = null, wach = null;
 function wachVideo() {   // aeltere iPhones kennen die Bildschirmsperre-Abfrage nicht: dort haelt ein winziges, stummes Video das Handy wach
   if (navigator.wakeLock || wach) return;
@@ -283,7 +303,7 @@ async function erlauben() {
   try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {}
   addEventListener('devicemotion', bewegt);
   try { if (navigator.wakeLock) { sperre = await navigator.wakeLock.request('screen'); document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { try { sperre = await navigator.wakeLock.request('screen'); } catch (e) {} } }); } } catch (e) {}
-  bereit = true; bereitSeit = Date.now(); zeige('sBereit'); netz.senden({ t: 'hi', w: WER, b: 1 }); netz.verbinden();
+  bereit = true; bereitSeit = Date.now(); zeige('sBereit'); netz.senden({ t: 'hi', w: CHIP, h: marke, b: 1 }); netz.verbinden();
   setTimeout(() => { if (ereignisse < 5) fingerAn(); }, 1600);
 }
 $('knopf').addEventListener('click', erlauben);
@@ -292,8 +312,9 @@ $('knopf').addEventListener('click', erlauben);
 const ring = $('ring'), pfeil = $('pfeil'), was = $('was');
 setInterval(() => {
   const f = $('funk').children; f[0].className = netz.offen() ? 'an' : ''; f[1].className = netz.direkt() ? 'gold' : (Date.now() - tvGesehen < 3000 ? 'an' : '');
+  if (/regel|spiel|bruch|finale|ende/.test(st.z || '')) { $('falsch').style.display = 'none'; $('falsch2').style.display = 'none'; }   // sobald gespielt wird, ist der Hinweis erledigt
   if (!bereit) return;
-  const tvDa = Date.now() - tvGesehen < 4000, ichI = WER === 'p' ? 0 : 1, zone = st.g ? st.g[ichI] : 0, soll = (st.r || 1) * (ichI === 0 ? 1 : -1);
+  const tvDa = Date.now() - tvGesehen < 4000, ichI = wer === 'p' ? 0 : 1, zone = st.g ? st.g[ichI] : 0, soll = (st.r || 1) * (ichI === 0 ? 1 : -1);
   if (st.z === 'ende' && tvDa && !$('liste').classList.contains('an') && !setInterval.gezeigt) { setInterval.gezeigt = true; zeige('liste'); return; }
   if (st.z === 'spiel' && tvDa) {
     pfeil.style.display = 'block'; pfeil.classList.toggle('runter', soll < 0); was.textContent = zone === 3 ? 'ZU SCHNELL' : soll > 0 ? 'DRÜCKEN' : 'ZIEHEN';
@@ -303,7 +324,7 @@ setInterval(() => {
     $('info').textContent = tvDa ? 'Schau zum Fernseher.' : (Date.now() - bereitSeit > 9000 ? 'Der Fernseher läuft gerade nicht.' : 'Suche den Fernseher …'); $('listeLink').style.display = !tvDa && Date.now() - bereitSeit > 9000 ? 'inline-block' : 'none';
   }
 }, 100);
-window.__zustand = () => ({ wer: WER, raum, bereit, v: +v.toFixed(3), ereignisse, finger, funk: netz.offen(), direkt: netz.direkt(), tv: Date.now() - tvGesehen < 3000, st, was: was.textContent, seite: $('liste').classList.contains('an') ? 'liste' : $('sBereit').classList.contains('an') ? 'bereit' : 'start' });
+window.__zustand = () => ({ wer, chip: CHIP, marke, ich, name: $('name2').textContent, falsch: $('falsch2').textContent, raum, bereit, v: +v.toFixed(3), ereignisse, finger, funk: netz.offen(), direkt: netz.direkt(), tv: Date.now() - tvGesehen < 3000, st, was: was.textContent, seite: $('liste').classList.contains('an') ? 'liste' : $('sBereit').classList.contains('an') ? 'bereit' : 'start' });
 window.__test = { v: x => { finger = true; probe = true; fv = x; }, sensor: () => ({ v, pos, ereignisse }) };
 </script>
 </body>
