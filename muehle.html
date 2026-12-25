@@ -818,7 +818,7 @@ aufloesung(QF);
 const BRUECKE = !!window.FireBrowserBridge, SPAR = HP.get('spar') ? HP.get('spar') === '1' : BRUECKE;   // Sparmodus fuer den Fire TV Stick: ohne Kantenglaettung, weniger durchscheinende Lichter
 const R = Maschine(cv, { aa: HP.get('aa') ? HP.get('aa') === '1' : !SPAR }), W = R ? Welt(R) : null, K = Klang();
 // Dunkeltest: der Bildschirm bleibt schwarz und stumm, die Seite prueft sich selbst und schreibt das Ergebnis als schwarzen Text (lesbar nur fuer die Bruecke)
-const BAU = "12-25 18:50" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
+const BAU = "12-25 18:57" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
 const PF = { hud: 1, uhr: 1, ego: 1, klar: 1, umriss: 1, gl: 1 }, ruckler = []; let marke = 'start';
 // Spurensuche fuer den Selbsttest: was lief kurz vor einem Haenger, und war der Hauptfaden blockiert?
 const lang = [], spurL = [], proMarke = {}; let jsLetzt = 0, markenMess = false;
@@ -830,6 +830,9 @@ let mtN = 0, probe = null, messung = false, tonZeit = 0;
 function melde(name, o) { const p = document.createElement('p'); p.textContent = 'MT' + (++mtN) + ' ' + name + ' ' + JSON.stringify(o); $('nacht').appendChild(p); }
 Array.from(B.children).forEach(e => { if (e.id !== 'nacht') e.setAttribute('aria-hidden', 'true'); });
 if (DUNKEL) { document.documentElement.style.background = '#000'; document.body.style.background = '#000'; $('nacht').style.display = 'block'; K.stumm = true; K.spur = spur; }
+// Generalprobe am Fernseher: der echte Ablauf mit echten Tasten, aber das Bild bleibt schwarz und der Ton stumm
+const PROBE = HP.get('probe') === '1', wegL = [];
+if (PROBE) { document.documentElement.style.background = '#000'; document.body.style.background = '#000'; K.stumm = true; const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:50;pointer-events:none'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); }
 if (BRUECKE) K.sparsam = true;
 function vollbild() { if (!(BRUECKE || HP.get('voll') === '1') || document.fullscreenElement) return; try { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 if (!R) $('aus').style.display = 'flex';
@@ -860,7 +863,7 @@ function untertitel(txt, sek) { spur('untertitel'); const u = $('unter'); u.text
 function sag(k) { const f = folge, d = dauerVon(k); if (K.hat(k)) K.stimme(k); untertitel(TEXT[k], d + .25); redetBis = jetzt() + d; return new Promise(res => setTimeout(() => res(f === folge), (d + .4) * 1000)); }
 const frei = () => jetzt() > redetBis + .25;
 const warte = sek => { const f = folge; return new Promise(res => setTimeout(() => res(f === folge), sek * 1000)); };
-async function sagWennFrei(k) { for (let i = 0; i < 80 && !frei(); i++) await warte(.15); return sag(k); }
+async function sagWennFrei(k) { const st = stufe; for (let i = 0; i < 80 && !frei(); i++) await warte(.15); if (stufe !== st) return false; return sag(k); }   // hat inzwischen die Stufe gewechselt, verfaellt die Zeile (sonst spraeche sie in die naechste Szene hinein)
 
 // ---------------- Spieler
 const SP = ['p', 'm'].map((w, i) => ({ wer: w, name: i ? 'MAMA' : 'PAPA', id: null, zeit: -99, bZeit: -99, bereit: false, ki: false, da: 0, feuer: 0, v: 0, vRoh: 0, direkt: false, q: 0, zone: 0, gemeldet: false, falsch: false, offen: false, hilfe: false, gewinn: 1, typ: .45, hub: 0, inHub: false, hubSg: 0 }));
@@ -869,16 +872,16 @@ const idx = w => w === 'p' ? 0 : w === 'm' ? 1 : -1, dabei = s => s.ki || s.hilf
 // ---------------- Zustand des Spiels
 const ELL = parseFloat(HP.get('ell')) || .45, WMIN = .3, WMAX = parseFloat(HP.get('wmax')) || 2.3, WTOP = 3.3, THMAX = .56, WPM = parseFloat(HP.get('wpm')) || .9;
 let stufe = 'start', tStufe = jetzt(), th = 0, om = 0, arbeit = 0, monate = 0, richt = 1, imTakt = false, schnell = false, flip = 1;
-let fortschrittZeit = 0, gnade = false, geduld = 22, hilfeAlle = false, okZahl = 0, lobbyUhr = 0;
+let fortschrittZeit = 0, gnade = false, geduld = 22, hilfeAlle = false, okZahl = 0, lobbyUhr = 0, armZeit = -1e9;
 let taktZeit = 0, gegenZeit = 0, gegenLang = 0, schnellZeit = 0, alleinP = 0, alleinM = 0, anschlagZeit = 0, amAnschlag = false, taktLang = 0, letzterRuf = -99, rufe = {}, sagte10 = false, sagte11 = false;
 const glanz = new Array(12).fill(0);
 let teil = 0, teilSoll = 0, beben = 0, blitz = 0, welle = -1, tBruch = -1, tag = 0, schnee = 0, zittern = 0, ruck = 0, kornAus = false, kuchen = null, chips = null, gelandet = new Array(12).fill(false);
-const setze = s => { stufe = s; tStufe = jetzt(); melden(); if (DUNKEL) melde('stufe', { s, t: +((performance.now() - tSeite) / 1000).toFixed(1) }); setTimeout(lage, 50); };
+const setze = s => { stufe = s; tStufe = jetzt(); if (typeof wegL !== 'undefined') wegL.push(s + '@' + Math.round((performance.now() - tSeite) / 1000)); melden(); if (DUNKEL) melde('stufe', { s, t: +((performance.now() - tSeite) / 1000).toFixed(1) }); setTimeout(lage, 50); };
 // Unsichtbare Statuszeile: daran kann die Bruecke am Fire TV ablesen, wo die Seite gerade steht (Stufe, Vollbild, Ton, Handys)
 function lage() {
   if (DUNKEL) return; try {
     let p = $('lage'); if (!p) { const n = $('nacht'); n.style.cssText = 'display:block;width:1100px;height:18px;background:transparent;color:transparent;pointer-events:none'; p = document.createElement('p'); p.id = 'lage'; n.appendChild(p); }
-    const tx = 'ML ' + BAU + ' stufe=' + stufe + ' voll=' + (document.fullscreenElement ? 1 : 0) + ' ok=' + okZahl + ' paket=' + (K.geladen() ? 1 : 0) + ' ton=' + (K.laeuft() ? 1 : 0) + ' funk=' + (netz ? netz.offen() : 0) + ' handys=' + SP.map(s => (s.id && jetzt() - s.zeit < 5 ? (s.bereit ? 'B' : 'd') : s.ki ? 'K' : '-')).join('') + ' monate=' + monate + ' q=' + QF.toFixed(2) + ' fehler=' + fehlerListe.length;
+    const tx = 'ML ' + BAU + ' stufe=' + stufe + ' voll=' + (document.fullscreenElement ? 1 : 0) + ' ok=' + okZahl + ' paket=' + (K.geladen() ? 1 : 0) + ' ton=' + (K.laeuft() ? 1 : 0) + ' funk=' + (netz ? netz.offen() : 0) + ' handys=' + SP.map(s => (s.id && jetzt() - s.zeit < 5 ? (s.bereit ? 'B' : 'd') : s.ki ? 'K' : '-')).join('') + ' monate=' + monate + ' q=' + QF.toFixed(2) + ' fehler=' + fehlerListe.length + (PROBE ? ' ruck=' + ruckler.length + (ruckler.length ? ':' + Math.max.apply(null, ruckler.map(r => r.ms)) + '@' + ruckler.map(r => r.bei + '/' + r.t).slice(0, 4).join('+') : '') + ' weg=' + wegL.join(',') + ' zeit=' + Math.round((performance.now() - tSeite) / 1000) + (fehlerListe.length ? ' F=' + fehlerListe[0] : '') : '');
     if (p.textContent !== tx) p.textContent = tx;
   } catch (e) {}
 }
@@ -1008,9 +1011,9 @@ function ansage(s) {   // "Papa ist bereit" (davor, falls noetig, einmal "Falsch
 const bereitZumStart = () => !BRUECKE || okZahl > 0 || !!document.fullscreenElement;
 function lobbyWeiter() { clearTimeout(lobbyUhr); SP.forEach(s => { if (!dabei(s)) { s.ki = true; K.los('bereit', { pan: s.wer === 'p' ? -.5 : .5 }); K.los('zuenden', { pan: s.wer === 'p' ? -.5 : .5, gain: .8 }); } }); ++folge; setTimeout(() => { redetBis = 0; regel(); }, 300); }
 function taste() {
-  const erstes = BRUECKE && okZahl === 0 && !document.fullscreenElement; okZahl++; vollbild(); K.start();
+  const nun = performance.now(), erstes = BRUECKE && okZahl === 0 && !document.fullscreenElement; okZahl++; vollbild(); K.start();
   if (DUNKEL) { dunkelTest(); return; }
-  if (stufe === 'start') { if (erstes || !tonFertig) return; intro(); return; }   // am Stick schaltet das erste OK nur auf Vollbild; das zweite (oder der erste gescannte Chip) beginnt
+  if (stufe === 'start') { if (erstes) { armZeit = nun; return; } if (nun - armZeit < 4000 || !tonFertig) return; intro(); return; }   // am Stick schaltet das erste OK nur auf Vollbild; das zweite (oder der erste gescannte Chip) beginnt
   if (stufe === 'intro') { ++folge; K.stimmeAus(); K.musik(null, { aus: .3 }); lobby(); return; }
   if (stufe === 'lobby') { lobbyWeiter(); return; }
   if (stufe === 'regel') { K.stimmeAus(); redetBis = 0; spielStart(); return; }
@@ -1150,7 +1153,7 @@ function uhr(t) {
 let tLetzt = jetzt(), tonFertig = false;
 function bild() {
   requestAnimationFrame(bild); const p0 = performance.now(), t = p0 / 1000, roh = t - tLetzt, dt = Math.min(.05, Math.max(.001, roh)); tLetzt = t; if (probe) probe.push(roh * 1000);
-  if (DUNKEL) {
+  if (DUNKEL || PROBE) {
     if (roh > .2 && p0 - tSeite > 12000) ruckler.push({ ms: Math.round(roh * 1000), bei: marke, t: +((p0 - tSeite) / 1000).toFixed(1), js: Math.round(jsLetzt), p0, spur: spurL.filter(x => x[0] > p0 - roh * 1000 - 1500).map(x => x[1] + '@' + Math.round(x[0] - (p0 - roh * 1000))).slice(-6).join(' | ') });
     if (markenMess) { const m = proMarke[marke] || (proMarke[marke] = [0, 0]); m[0] += roh * 1000; m[1]++; }
   }
