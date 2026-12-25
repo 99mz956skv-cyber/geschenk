@@ -10206,6 +10206,8 @@ async function kamera() {
     $('lage').textContent = 'Suche den Chip …'; schleife();
   } catch (e) { $('lage').textContent = 'Kamera nicht verfügbar. Tippe unten an, wer du bist.'; $('knopf').style.display = 'inline-block'; }
 }
+let sperre = null; async function wachBleiben() { try { if (navigator.wakeLock && document.visibilityState === 'visible' && (!sperre || sperre.released)) sperre = await navigator.wakeLock.request('screen'); } catch (e) {} }   // Bildschirm anlassen
+document.addEventListener('visibilitychange', wachBleiben); addEventListener('pointerdown', wachBleiben, { passive: true }); setInterval(wachBleiben, 4000); wachBleiben();
 $('knopf').addEventListener('click', kamera); $('bp').addEventListener('click', () => weiter('p')); $('bm').addEventListener('click', () => weiter('m'));
 window.__probe = (daten, b, h) => erk(daten, b, h);
 window.__probeBild = async url => { const im = new Image(); im.src = url; await im.decode(); const s = Math.min(im.naturalWidth, im.naturalHeight), sx = (im.naturalWidth - s) / 2, sy = (im.naturalHeight - s) / 2; for (let i = 0; i < VERSUCHE.length; i++) { const w = VERSUCHE[i], d = bildHolen(w[0], w[1], sx, sy, s, im), r = d && erk(d.data, w[0], w[0]); if (r) return { wer: r.wer, wie: r.wie, versuch: i + 1 }; } return null; };   // fuer die Pruefung mit nachgestellten Kamerabildern window.__zustand = () => ({ raum, fertig, bilder, lage: $('lage').textContent });
