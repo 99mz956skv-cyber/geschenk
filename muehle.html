@@ -871,7 +871,7 @@ async function intro() {
   if (!(await warte(2.2))) return; if (!(await sag('s1'))) return;
   K.musik(null, { aus: .08 }); K.los('bumm'); beben = .5; K.musik('m_dunkel', { gain: .75, ein: .3 }); if (grollen) grollen.gain(.35, 2);
   schuss(fahrt([5.4, 3.0, 6.8], [2.1, 1.85, 2.9], [0, 1.2, 0]), 10); if (!(await warte(.5))) return; if (!(await sag('s2'))) return;
-  schuss(fahrt([-4.3, .5, 2.7], [-2.8, .85, 1.4], [0, 1.75, -1.2], null, .88), 10); if (!(await sag('s3'))) return;
+  schuss(fahrt([-5.6, .6, -1.6], [-3.7, .95, -.5], [0, 1.7, .3], null, .88), 10); if (!(await sag('s3'))) return;
   schuss(fahrt([-1.4, 2.7, 7.6], [1.0, 2.0, 5.3], [0, 1.1, 0]), 8); if (!(await sag('s4'))) return;
   if (f !== folge) return; lobby();
 }

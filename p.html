@@ -63,6 +63,7 @@ a, .link { color: #e8c46c; font-size: 21px; text-decoration: underline; text-und
   <div id="ring"><div id="pfeil"></div><div id="was">BEREIT</div></div>
   <div id="stand">&nbsp;</div>
   <p class="leise" id="info">Schau zum Fernseher.</p>
+  <span class="link" id="listeLink" style="display:none">Kuchenliste ansehen</span>
   <div id="feld">Kein Bewegungssensor: hier mit dem Finger nach oben und unten schieben.</div>
 </div>
 <div id="liste">
@@ -226,7 +227,7 @@ const KUCHEN = [['Januar', 'Zitronen-Quark-Kuchen', 'frisch und leicht'], ['Febr
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 $('kuchen').innerHTML = KUCHEN.map((k, i) => `<li><b>${ROM[i]}</b><div><span>${k[0].toUpperCase()}</span><strong>${k[1]}</strong><em>${k[2]}</em></div></li>`).join('');
 const zeige = n => { for (const s of ['sStart', 'sBereit']) $(s).classList.toggle('an', s === n); $('liste').classList.toggle('an', n === 'liste'); };
-$('zurListe').addEventListener('click', () => zeige('liste')); $('zurueck').addEventListener('click', () => zeige(bereit ? 'sBereit' : 'sStart'));
+$('zurListe').addEventListener('click', () => zeige('liste')); $('listeLink').addEventListener('click', () => zeige('liste')); let bereitSeit = 0; $('zurueck').addEventListener('click', () => zeige(bereit ? 'sBereit' : 'sStart'));
 
 // ---------------- Bewegung messen: Tempo des Handys von dir weg (+) oder zu dir hin (-), in Metern pro Sekunde
 let bereit = false, v = 0, pos = 0, vorspann = 0, ruhe = 0, ereignisse = 0, lage = null, finger = false, fy = 0, ft = 0, fv = 0, letztesSenden = 0;
@@ -282,7 +283,7 @@ async function erlauben() {
   try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {}
   addEventListener('devicemotion', bewegt);
   try { if (navigator.wakeLock) { sperre = await navigator.wakeLock.request('screen'); document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { try { sperre = await navigator.wakeLock.request('screen'); } catch (e) {} } }); } } catch (e) {}
-  bereit = true; zeige('sBereit'); netz.senden({ t: 'hi', w: WER, b: 1 }); netz.verbinden();
+  bereit = true; bereitSeit = Date.now(); zeige('sBereit'); netz.senden({ t: 'hi', w: WER, b: 1 }); netz.verbinden();
   setTimeout(() => { if (ereignisse < 5) fingerAn(); }, 1600);
 }
 $('knopf').addEventListener('click', erlauben);
@@ -299,7 +300,7 @@ setInterval(() => {
     ring.classList.toggle('gut', zone === 2 && !!st.ok); ring.classList.toggle('rot', zone === 3); $('stand').textContent = (st.m || 0) + ' VON 12'; $('info').textContent = soll > 0 ? 'Handy von dir weg schieben.' : 'Handy zu dir ziehen.';
   } else {
     pfeil.style.display = 'none'; ring.classList.remove('rot'); ring.classList.toggle('gut', tvDa); was.textContent = st.z === 'bruch' || st.z === 'finale' ? 'GESCHAFFT' : 'BEREIT'; $('stand').innerHTML = '&nbsp;';
-    $('info').textContent = tvDa ? 'Schau zum Fernseher.' : 'Suche den Fernseher …';
+    $('info').textContent = tvDa ? 'Schau zum Fernseher.' : (Date.now() - bereitSeit > 9000 ? 'Der Fernseher läuft gerade nicht.' : 'Suche den Fernseher …'); $('listeLink').style.display = !tvDa && Date.now() - bereitSeit > 9000 ? 'inline-block' : 'none';
   }
 }, 100);
 window.__zustand = () => ({ wer: WER, raum, bereit, v: +v.toFixed(3), ereignisse, finger, funk: netz.offen(), direkt: netz.direkt(), tv: Date.now() - tvGesehen < 3000, st, was: was.textContent, seite: $('liste').classList.contains('an') ? 'liste' : $('sBereit').classList.contains('an') ? 'bereit' : 'start' });
