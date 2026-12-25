@@ -44,6 +44,8 @@ html, body { margin: 0; height: 100%; background: #03060d; overflow: hidden; cur
 #netz { position: absolute; right: 22px; top: 18px; display: flex; gap: 8px; opacity: .8; }
 #netz i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.14); }
 #netz i.an { background: #6fc2ff; } #netz i.direkt { background: #e8c46c; }
+#nacht { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; color: #000; display: none; overflow: hidden; font: 13px/1.15 monospace; white-space: pre-wrap; word-break: break-all; padding: 8px; }
+#nacht p { margin: 0 0 2px; }
 #aus { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: none; align-items: center; justify-content: center; text-align: center; font-size: 54px; padding: 0 200px; }
 </style>
 </head>
@@ -65,6 +67,7 @@ html, body { margin: 0; height: 100%; background: #03060d; overflow: hidden; cur
   <div id="tipp">OK drücken</div>
   <div id="netz"><i></i><i></i><i></i></div>
   <div id="aus">Dieses Gerät kann die 3D-Welt leider nicht zeigen.</div>
+  <div id="nacht"></div>
 </div>
 <script>
 // Winziger MQTT-Client ueber WebSocket: verbinden, ein Thema hoeren, auf ein Thema senden (QoS 0).
@@ -663,19 +666,20 @@ function Klang() {
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null, bus = {}, puf = {}, el = {}, info = {}, geladen = false, musikJetzt = null, duckN = 0;
   function init() {
-    if (ctx || !AC) return; ctx = new AC();
+    if (ctx || !AC) return; try { ctx = K.sparsam ? new AC({ sampleRate: 32000 }) : new AC(); } catch (e) { ctx = new AC(); }
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .004; lim.release.value = .2; lim.connect(ctx.destination);
-    for (const [n, g] of [['musik', .8], ['klang', 1], ['stimme', 1.15]]) { bus[n] = ctx.createGain(); bus[n].gain.value = g; bus[n].basis = g; bus[n].connect(lim); }
+    for (const [n, g] of [['musik', .8], ['klang', 1], ['stimme', 1.15]]) { bus[n] = ctx.createGain(); bus[n].gain.value = K.stumm ? 0 : g; bus[n].basis = K.stumm ? 0 : g; bus[n].connect(lim); }
   }
   const t0 = () => ctx.currentTime;
   const rampe = (param, wert, sek) => { const t = t0(); try { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(wert, t + Math.max(.01, sek || .05)); } catch (e) { param.value = wert; } };
   const leer = { stopp() {}, gain() {}, rate() {}, ende: Promise.resolve() };
   const K = {
+    stumm: false, sparsam: false, rate: () => (ctx ? ctx.sampleRate : 0), anzahl: () => [Object.keys(puf).length, Object.keys(el).length],
     daten: n => (info[n] && info[n].daten) || null, geladen: () => geladen, laeuft: () => !!ctx && ctx.state === 'running', hat: n => !!(puf[n] || el[n]),
     dauer: n => (info[n] && info[n].d) || (puf[n] ? puf[n].duration : 0),
     start() { init(); K.segnen(); if (ctx && ctx.state !== 'running') return ctx.resume().catch(() => {}); return Promise.resolve(); },
     // Safari laesst ein Audio-Element nur spielen, wenn es einmal in einem Tipper gestartet wurde: also alle kurz stumm anspielen
-    segnen() { for (const n in el) { const e = el[n]; if (e.frei || !e.a.paused) continue; e.frei = true; try { e.a.muted = true; const p = e.a.play(); const zu = () => { try { e.a.pause(); e.a.currentTime = 0; } catch (er) {} e.a.muted = false; }; if (p && p.then) p.then(zu, () => { e.a.muted = false; e.frei = false; }); else zu(); } catch (er) { e.frei = false; } } },
+    segnen() { for (const n in el) { const e = el[n]; if (e.frei || !e.a.paused) continue; e.frei = true; try { e.a.muted = true; const p = e.a.play(); const zu = () => { try { e.a.pause(); e.a.currentTime = 0; } catch (er) {} e.a.muted = !!K.stumm; }; if (p && p.then) p.then(zu, () => { e.a.muted = !!K.stumm; e.frei = false; }); else zu(); } catch (er) { e.frei = false; } } },
     async laden(url, key) {
       init(); if (!ctx) return false;
       try {
@@ -710,7 +714,7 @@ function Klang() {
     element(n, o) {
       o = o || {}; const e = el[n]; if (!e || !ctx) return leer;
       if (!e.g) { e.g = ctx.createGain(); try { ctx.createMediaElementSource(e.a).connect(e.g); } catch (er) {} e.g.connect(bus[o.bus || 'musik']); }
-      const fak = (info[n] && info[n].g) || 1; e.a.loop = !!o.loop; try { e.a.currentTime = o.ab || 0; } catch (er) {}
+      const fak = (info[n] && info[n].g) || 1; e.a.loop = !!o.loop; e.a.muted = !!K.stumm; try { e.a.currentTime = o.ab || 0; } catch (er) {}
       e.g.gain.value = o.ein ? 0 : (o.gain === undefined ? 1 : o.gain) * fak; if (o.ein) rampe(e.g.gain, (o.gain === undefined ? 1 : o.gain) * fak, o.ein);
       const p = e.a.play(); if (p && p.catch) p.catch(() => {});
       return { gain(v, sek) { rampe(e.g.gain, v * fak, sek || .3); }, stopp(sek) { rampe(e.g.gain, 0, sek || .5); setTimeout(() => { try { e.a.pause(); } catch (er) {} }, ((sek || .5) + .1) * 1000); }, a: e.a };
@@ -807,6 +811,15 @@ let QF = parseFloat(HP.get('q')) || 2 / 3;
 function aufloesung(q) { QF = q; cv.width = Math.round(1920 * q); cv.height = Math.round(1080 * q); }
 aufloesung(QF);
 const R = Maschine(cv), W = R ? Welt(R) : null, K = Klang();
+// Dunkeltest: der Bildschirm bleibt schwarz und stumm, die Seite prueft sich selbst und schreibt das Ergebnis als schwarzen Text (lesbar nur fuer die Bruecke)
+const DUNKEL = HP.get('dunkel') === '1', BRUECKE = !!window.FireBrowserBridge, fehlerListe = [], tSeite = performance.now();
+addEventListener('error', e => fehlerListe.push(String(e.message).slice(0, 150) + ' @' + (e.lineno || 0)));
+addEventListener('unhandledrejection', e => fehlerListe.push('Versprechen: ' + String((e.reason && e.reason.message) || e.reason).slice(0, 150)));
+let mtN = 0, probe = null, messung = false, tonZeit = 0;
+function melde(name, o) { const p = document.createElement('p'); p.textContent = 'MT' + (++mtN) + ' ' + name + ' ' + JSON.stringify(o); $('nacht').appendChild(p); }
+if (DUNKEL) { document.documentElement.style.background = '#000'; document.body.style.background = '#000'; $('nacht').style.display = 'block'; K.stumm = true; }
+if (BRUECKE) K.sparsam = true;
+function vollbild() { if (!(BRUECKE || HP.get('voll') === '1') || document.fullscreenElement) return; try { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 if (!R) $('aus').style.display = 'flex';
 
 // ---------------- Texte des Sprechers (Untertitel; die Stimme kommt aus dem Klangpaket, wenn sie da ist)
@@ -846,7 +859,7 @@ let stufe = 'start', tStufe = jetzt(), th = 0, om = 0, arbeit = 0, monate = 0, r
 let taktZeit = 0, gegenZeit = 0, gegenLang = 0, schnellZeit = 0, alleinP = 0, alleinM = 0, anschlagZeit = 0, amAnschlag = false, taktLang = 0, letzterRuf = -99, rufe = {}, sagte10 = false, sagte11 = false;
 const glanz = new Array(12).fill(0);
 let teil = 0, teilSoll = 0, beben = 0, blitz = 0, welle = -1, tBruch = -1, tag = 0, schnee = 0, zittern = 0, ruck = 0, kornAus = false, kuchen = null, chips = null, gelandet = new Array(12).fill(false);
-const setze = s => { stufe = s; tStufe = jetzt(); melden(); };
+const setze = s => { stufe = s; tStufe = jetzt(); melden(); if (DUNKEL) melde('stufe', { s, t: +((performance.now() - tSeite) / 1000).toFixed(1) }); };
 
 // ---------------- Kameras
 const K_OBEN = { name: 'oben', auge: [3.6, 6.2, 5.9], ziel: [0, .75, -.25], fov: .62 }, K_EGO = { name: 'ego', auge: [0, 1.66, 2.75], ziel: [0, 1.0, 0], fov: .9 };
@@ -933,7 +946,8 @@ setInterval(() => melden(), 250);
 
 // ---------------- Eingabe am Fernseher: OK-Taste (oder Tipper) fuehrt weiter, falls etwas haengt
 function taste() {
-  K.start();
+  vollbild(); K.start();
+  if (DUNKEL) { dunkelTest(); return; }
   if (stufe === 'start') { if (!tonFertig) return; intro(); return; }
   if (stufe === 'intro') { ++folge; K.stimmeAus(); K.musik(null, { aus: .3 }); lobby(); return; }
   if (stufe === 'lobby') { SP.forEach(s => { if (!dabei(s)) { s.ki = true; bereitGeworden(s); } }); ++folge; setTimeout(() => { redetBis = 0; regel(); }, 300); return; }
@@ -1053,18 +1067,41 @@ function uhr(t) {
 
 // ---------------- Start
 let tLetzt = jetzt(), tonFertig = false;
-function bild() { requestAnimationFrame(bild); const t = jetzt(), dt = Math.min(.05, Math.max(.001, t - tLetzt)); tLetzt = t; logik(t, dt); zeichnen(t, dt); hud(t); }
+function bild() { requestAnimationFrame(bild); const t = jetzt(), roh = t - tLetzt, dt = Math.min(.05, Math.max(.001, roh)); tLetzt = t; if (probe) probe.push(roh * 1000); if (messung) arbeit = Math.min(arbeit, WPM * .5); logik(t, dt); zeichnen(t, dt); hud(t); }
+async function dunkelTest() {
+  if (dunkelTest.laeuft || !R) return; dunkelTest.laeuft = true; gemessen = true;
+  const schlaf = ms => new Promise(r => setTimeout(r, ms)), stat = a => { const s = a.slice().sort((x, y) => x - y), n = s.length || 1; return { bilder: s.length, mittel: +(s.reduce((x, y) => x + y, 0) / n).toFixed(1), p95: +(s[Math.floor(n * .95)] || 0).toFixed(1), max: +(s[n - 1] || 0).toFixed(1) }; };
+  await schlaf(400);
+  melde('umgebung', { ua: navigator.userAgent, b: innerWidth, h: innerHeight, dpr: devicePixelRatio, schirm: screen.width + 'x' + screen.height, kerne: navigator.hardwareConcurrency || 0, speicherGB: navigator.deviceMemory || 0, vollbild: !!document.fullscreenElement, bruecke: BRUECKE, sichtbar: document.visibilityState });
+  const gl = R.gl, dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  melde('grafik', { karte: String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 80), textur: gl.getParameter(gl.MAX_TEXTURE_SIZE), punkt: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1], hochgenau: gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision, fehler: gl.getError() });
+  for (let i = 0; i < 150 && !tonFertig; i++) await schlaf(200);
+  melde('klang', { geladen: K.geladen(), ladezeit: tonZeit, laeuft: K.laeuft(), rate: K.rate(), anzahl: K.anzahl(), stimmen: ['s1', 's9', 'sx', 'z1'].map(k => (K.hat(k) ? +K.dauer(k).toFixed(1) : 0)), chips: !!K.daten('chips'), haufen: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0 });
+  const rtc = { da: typeof RTCPeerConnection === 'function', kand: [] };
+  if (rtc.da) { try { const pc = new RTCPeerConnection({ iceServers: EIS }); pc.createDataChannel('t'); pc.onicecandidate = e => { if (e.candidate && e.candidate.candidate) { const c = e.candidate.candidate.split(' '); rtc.kand.push((c[7] || '?') + ':' + (/\.local$/.test(c[4]) ? 'mdns' : /^\d+\.\d+\.\d+\.\d+$/.test(c[4]) ? c[4].replace(/\.\d+\.\d+$/, '.x.x') : 'v6')); } }; const o = await pc.createOffer(); await pc.setLocalDescription(o); await schlaf(2500); pc.close(); } catch (e) { rtc.fehler = String(e.message).slice(0, 100); } }
+  melde('leitung', { rtc, funk: netz ? netz.offen() : 0 });
+  // Bildtempo im Spiel (drei Ansichten) bei drei Aufloesungen
+  SP.forEach(s => { s.ki = true; }); stufe = 'lobby'; tafeln(false); messung = true; spielStart(); let wahl = .5;
+  for (const q of [.5, 2 / 3, 1]) { aufloesung(q); await schlaf(900); probe = []; await schlaf(3200); const st = stat(probe); probe = null; st.q = +q.toFixed(2); melde('tempo', st); if (st.p95 < 26 && st.mittel < 20) wahl = q; }
+  aufloesung(parseFloat(HP.get('q')) || wahl); melde('wahl', { q: +QF.toFixed(2) });
+  // danach der ganze Rest einmal durch: Bruch, Finale, Chips, Ende
+  messung = false; arbeit = 11.5 * WPM; probe = []; const t0 = performance.now();
+  for (let i = 0; i < 700 && stufe !== 'ende'; i++) await schlaf(200);
+  const st = stat(probe); probe = null; st.dauer = +((performance.now() - t0) / 1000).toFixed(0); st.stufe = stufe; melde('finale', st);
+  melde('fertig', { fehler: fehlerListe.slice(0, 8), vollbild: !!document.fullscreenElement, haufen: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, funk: netz ? netz.offen() : 0 });
+}
 if (R) {
   schuss((u, s) => kreis(s, 12.5, 4.4, .045), 1); requestAnimationFrame(bild);
   const pk = HP.get('k'), pf = HP.get('f') || (pk ? 'klang.bin' : 'klang.pak');
-  const fertig = ok => { if (tonFertig) return; tonFertig = true; window.__klang = ok; const c = K.daten('chips'); if (c) W.chips(c); if (ok && stufe !== 'start') tonAn(); if (stufe === 'start' && !AUTO && !DEMO) $('tipp').textContent = 'OK drücken'; };
+  const fertig = ok => { if (tonFertig) return; tonFertig = true; tonZeit = +((performance.now() - tSeite) / 1000).toFixed(1); window.__klang = ok; const c = K.daten('chips'); if (c) W.chips(c); if (ok && stufe !== 'start') tonAn(); if (stufe === 'start' && !AUTO && !DEMO) $('tipp').textContent = 'OK drücken'; };
   K.laden(pf, pk).then(fertig); setTimeout(() => fertig(false), 15000);
   setTimeout(() => { $('schwarz').style.opacity = 0; if (!AUTO && !DEMO) { $('tipp').textContent = tonFertig ? 'OK drücken' : 'Lädt …'; $('tipp').style.display = 'block'; } }, 400);
+  if (DUNKEL) setTimeout(dunkelTest, 14000);   // falls kein OK ankommt, beginnt die Pruefung von selbst
   const wennTon = fn => { const z = setInterval(() => { if (tonFertig) { clearInterval(z); fn(); } }, 200); };
   if (DEMO) { SP.forEach(s => { s.ki = true; }); wennTon(() => setTimeout(() => { if (HP.get('ab') === 'spiel') { stufe = 'lobby'; regel(); } else intro(); }, 600)); }
   else if (AUTO) wennTon(() => setTimeout(intro, 2000));
 }
-window.__zustand = () => ({ stufe, th: +th.toFixed(3), om: +om.toFixed(2), monate, arbeit: +arbeit.toFixed(2), imTakt, schnell, flip, teil: +teil.toFixed(2), q: QF, klang: K.geladen(), ton: K.laeuft(), spieler: SP.map(s => ({ wer: s.wer, bereit: s.bereit, ki: s.ki, da: +s.da.toFixed(2), v: +s.v.toFixed(2), direkt: s.direkt, zone: s.zone })), unter: $('unter').classList.contains('an') ? $('unter').textContent : '', gross: $('gross').classList.contains('an') ? $('gross').textContent.trim() : '', funk: netz ? netz.offen() : 0 });
+window.__zustand = () => ({ dunkel: DUNKEL, stumm: !!K.stumm, meldungen: Array.from($('nacht').children).map(p => p.textContent), stufe, th: +th.toFixed(3), om: +om.toFixed(2), monate, arbeit: +arbeit.toFixed(2), imTakt, schnell, flip, teil: +teil.toFixed(2), q: QF, klang: K.geladen(), ton: K.laeuft(), spieler: SP.map(s => ({ wer: s.wer, bereit: s.bereit, ki: s.ki, da: +s.da.toFixed(2), v: +s.v.toFixed(2), direkt: s.direkt, zone: s.zone })), unter: $('unter').classList.contains('an') ? $('unter').textContent : '', gross: $('gross').classList.contains('an') ? $('gross').textContent.trim() : '', funk: netz ? netz.offen() : 0 });
 window.__test = { setze: o => { if (o.arbeit !== undefined) arbeit = o.arbeit; if (o.stufe) stufe = o.stufe; }, SP };
 </script>
 </body>
