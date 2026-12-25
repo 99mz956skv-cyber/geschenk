@@ -822,7 +822,7 @@ aufloesung(QF);
 const BRUECKE = !!window.FireBrowserBridge, SPAR = HP.get('spar') ? HP.get('spar') === '1' : BRUECKE;   // Sparmodus fuer den Fire TV Stick: ohne Kantenglaettung, weniger durchscheinende Lichter
 const R = Maschine(cv, { aa: HP.get('aa') ? HP.get('aa') === '1' : !SPAR }), W = R ? Welt(R) : null, K = Klang();
 // Dunkeltest: der Bildschirm bleibt schwarz und stumm, die Seite prueft sich selbst und schreibt das Ergebnis als schwarzen Text (lesbar nur fuer die Bruecke)
-const BAU = "12-25 20:10" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
+const BAU = "12-25 20:16" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
 const PF = { hud: 1, uhr: 1, ego: 1, klar: 1, umriss: 1, gl: 1 }, ruckler = []; let marke = 'start';
 // Spurensuche fuer den Selbsttest: was lief kurz vor einem Haenger, und war der Hauptfaden blockiert?
 const lang = [], spurL = [], proMarke = {}; let jsLetzt = 0, markenMess = false;
@@ -1018,6 +1018,13 @@ function ansage(s) {   // "Papa ist bereit" (davor, falls noetig, einmal "Falsch
 }
 
 // ---------------- Eingabe am Fernseher: OK-Taste (oder Tipper) fuehrt weiter, falls etwas haengt
+// Wartebild am Stick: Weihnachtsmusik in Dauerschleife, so laut wie spaeter die Musik der Show (zum Einstellen der Lautstaerke); mit dem Intro blendet sie aus
+let wartet = false, warteH = null;
+function warteTon() {   // mehrmals nachsehen: beim ersten OK werden alle Tonspuren kurz angespielt und wieder angehalten, das darf die Wartemusik nicht mit anhalten
+  if (wartet || !tonFertig || stufe !== 'start' || !BRUECKE || okZahl < 1) return; wartet = true;
+  const an = () => { if (stufe !== 'start' || startet) return; if (!warteH || !warteH.a || warteH.a.paused) warteH = K.element('m_ende', { loop: true, gain: .9, ein: 1.5 }); };
+  for (const ms of [800, 2200, 4000, 7000, 12000]) setTimeout(an, ms);
+}
 const bereitZumStart = () => !BRUECKE || okZahl > 0 || !!document.fullscreenElement;
 function lobbyWeiter() { clearTimeout(lobbyUhr); SP.forEach(s => { if (!dabei(s)) { s.ki = true; K.los('bereit', { pan: s.wer === 'p' ? -.5 : .5 }); K.los('zuenden', { pan: s.wer === 'p' ? -.5 : .5, gain: .8 }); } }); ++folge; setTimeout(() => { redetBis = 0; regel(); }, 300); }
 function taste() {
@@ -1025,9 +1032,9 @@ function taste() {
   if (DUNKEL) { dunkelTest(); return; }
   if (TESTLAUF) return;   // im Testlauf schaltet OK nur auf Vollbild
   if (stufe === 'start') {
-    if (erstes) { armZeit = nun; return; }                 // am Stick schaltet das erste OK (das schickt die Bruecke) nur auf Vollbild
+    if (erstes) { armZeit = nun; warteTon(); return; }     // am Stick schaltet das erste OK (das schickt die Bruecke) nur auf Vollbild; dazu beginnt die Wartemusik
     if (nun - armZeit < 4000 || startet) return;
-    if (BRUECKE) { startet = true; $('tipp').textContent = 'Es beginnt …'; const los = () => { if (tonFertig) intro(); else setTimeout(los, 300); }; setTimeout(los, 5200); return; }   // erst blendet der Browser seinen Zeiger aus, dann beginnt das Intro
+    if (BRUECKE) { startet = true; if (warteH) warteH.stopp(2.5); $('tipp').textContent = 'Es beginnt …'; const los = () => { if (tonFertig) intro(); else setTimeout(los, 300); }; setTimeout(los, 5200); return; }   // erst blendet der Browser seinen Zeiger aus, dann beginnt das Intro
     if (!tonFertig) return; intro(); return;
   }
   if (stufe === 'intro') { ++folge; K.stimmeAus(); K.musik(null, { aus: .3 }); lobby(); return; }
@@ -1227,7 +1234,7 @@ async function dunkelTest() {
 if (R) {
   schuss((u, s) => kreis(s, 12.5, 4.4, .045), 1); requestAnimationFrame(bild);
   const pk = HP.get('k'), pf = HP.get('f') || (pk ? 'klang.bin' : 'klang.pak');
-  const fertig = ok => { if (tonFertig) return; tonFertig = true; tonZeit = +((performance.now() - tSeite) / 1000).toFixed(1); window.__klang = ok; const c = K.daten('chips'); if (c) W.chips(c); if (ok && stufe !== 'start') tonAn(); if (stufe === 'start' && !AUTO && !DEMO && !startet) $('tipp').textContent = 'OK drücken'; };
+  const fertig = ok => { if (tonFertig) return; tonFertig = true; tonZeit = +((performance.now() - tSeite) / 1000).toFixed(1); window.__klang = ok; const c = K.daten('chips'); if (c) W.chips(c); if (ok && stufe !== 'start') tonAn(); if (stufe === 'start' && !AUTO && !DEMO && !startet) $('tipp').textContent = 'OK drücken'; warteTon(); };
   K.laden(pf, pk).then(fertig); setTimeout(() => fertig(false), 15000);
   setTimeout(() => { $('schwarz').style.opacity = 0; if (!AUTO && !DEMO) { $('tipp').textContent = tonFertig ? 'OK drücken' : 'Lädt …'; $('tipp').style.display = 'block'; } }, 400);
   if (DUNKEL) setTimeout(dunkelTest, 14000);   // falls kein OK ankommt, beginnt die Pruefung von selbst
