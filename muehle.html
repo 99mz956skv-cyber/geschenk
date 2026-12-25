@@ -702,7 +702,7 @@ function Klang() {
     },
     // einmaliger Klang
     los(n, o) {
-      o = o || {}; const b = puf[n]; if (!b || !ctx) return leer;
+      o = o || {}; const b = puf[n]; if (!b || !ctx) return leer; if (K.spur) K.spur('klang ' + n);
       const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = (o.gain === undefined ? 1 : o.gain) * ((info[n] && info[n].g) || 1);
       let aus = g; if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); aus = p; }
       s.connect(g); aus.connect(bus[o.bus || 'klang']); s.start(t0() + (o.spaeter || 0));
@@ -717,11 +717,11 @@ function Klang() {
     },
     // Musik oder Sprecher ueber ein Audio-Element
     element(n, o) {
-      o = o || {}; const e = el[n]; if (!e || !ctx) return leer;
+      o = o || {}; const e = el[n]; if (!e || !ctx) return leer; const z0 = performance.now();
       if (!e.g) { e.g = ctx.createGain(); try { ctx.createMediaElementSource(e.a).connect(e.g); } catch (er) {} e.g.connect(bus[o.bus || 'musik']); }
       const fak = (info[n] && info[n].g) || 1; e.a.loop = !!o.loop; e.a.muted = !!K.stumm; try { e.a.currentTime = o.ab || 0; } catch (er) {}
       e.g.gain.value = o.ein ? 0 : (o.gain === undefined ? 1 : o.gain) * fak; if (o.ein) rampe(e.g.gain, (o.gain === undefined ? 1 : o.gain) * fak, o.ein);
-      const p = e.a.play(); if (p && p.catch) p.catch(() => {});
+      const p = e.a.play(); if (p && p.catch) p.catch(() => {}); if (K.spur) K.spur('element ' + n + ' ' + Math.round(performance.now() - z0) + 'ms');
       return { gain(v, sek) { rampe(e.g.gain, v * fak, sek || .3); }, stopp(sek) { rampe(e.g.gain, 0, sek || .5); setTimeout(() => { try { e.a.pause(); } catch (er) {} }, ((sek || .5) + .1) * 1000); }, a: e.a };
     },
     musik(n, o) {   // blendet die laufende Musik aus und die neue ein
@@ -818,14 +818,18 @@ aufloesung(QF);
 const BRUECKE = !!window.FireBrowserBridge, SPAR = HP.get('spar') ? HP.get('spar') === '1' : BRUECKE;   // Sparmodus fuer den Fire TV Stick: ohne Kantenglaettung, weniger durchscheinende Lichter
 const R = Maschine(cv, { aa: HP.get('aa') ? HP.get('aa') === '1' : !SPAR }), W = R ? Welt(R) : null, K = Klang();
 // Dunkeltest: der Bildschirm bleibt schwarz und stumm, die Seite prueft sich selbst und schreibt das Ergebnis als schwarzen Text (lesbar nur fuer die Bruecke)
-const DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
+const BAU = "12-25 18:22" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
 const PF = { hud: 1, uhr: 1, ego: 1, klar: 1, umriss: 1, gl: 1 }, ruckler = []; let marke = 'start';
+// Spurensuche fuer den Selbsttest: was lief kurz vor einem Haenger, und war der Hauptfaden blockiert?
+const lang = [], spurL = [], proMarke = {}; let jsLetzt = 0, markenMess = false;
+function spur(s) { if (!DUNKEL) return; spurL.push([performance.now(), s]); if (spurL.length > 80) spurL.shift(); }
+if (DUNKEL) { try { new PerformanceObserver(l => l.getEntries().forEach(e => lang.push([e.startTime, e.duration]))).observe({ entryTypes: ['longtask'] }); } catch (e) {} }
 addEventListener('error', e => fehlerListe.push(String(e.message).slice(0, 150) + ' @' + (e.lineno || 0)));
 addEventListener('unhandledrejection', e => fehlerListe.push('Versprechen: ' + String((e.reason && e.reason.message) || e.reason).slice(0, 150)));
 let mtN = 0, probe = null, messung = false, tonZeit = 0;
 function melde(name, o) { const p = document.createElement('p'); p.textContent = 'MT' + (++mtN) + ' ' + name + ' ' + JSON.stringify(o); $('nacht').appendChild(p); }
 Array.from(B.children).forEach(e => { if (e.id !== 'nacht') e.setAttribute('aria-hidden', 'true'); });
-if (DUNKEL) { document.documentElement.style.background = '#000'; document.body.style.background = '#000'; $('nacht').style.display = 'block'; K.stumm = true; }
+if (DUNKEL) { document.documentElement.style.background = '#000'; document.body.style.background = '#000'; $('nacht').style.display = 'block'; K.stumm = true; K.spur = spur; }
 if (BRUECKE) K.sparsam = true;
 function vollbild() { if (!(BRUECKE || HP.get('voll') === '1') || document.fullscreenElement) return; try { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 if (!R) $('aus').style.display = 'flex';
@@ -851,7 +855,7 @@ const TEXT = {
 };
 let folge = 0, redetBis = 0;
 const dauerVon = k => K.dauer(k) || (1.2 + TEXT[k].length * .066);
-function untertitel(txt, sek) { const u = $('unter'); u.textContent = txt; u.classList.add('an'); clearTimeout(untertitel.t); untertitel.t = setTimeout(() => u.classList.remove('an'), sek * 1000); }
+function untertitel(txt, sek) { spur('untertitel'); const u = $('unter'); u.textContent = txt; u.classList.add('an'); clearTimeout(untertitel.t); untertitel.t = setTimeout(() => u.classList.remove('an'), sek * 1000); }
 function sag(k) { const f = folge, d = dauerVon(k); if (K.hat(k)) K.stimme(k); untertitel(TEXT[k], d + .25); redetBis = jetzt() + d; return new Promise(res => setTimeout(() => res(f === folge), (d + .4) * 1000)); }
 const frei = () => jetzt() > redetBis + .25;
 const warte = sek => { const f = folge; return new Promise(res => setTimeout(() => res(f === folge), sek * 1000)); };
@@ -874,14 +878,14 @@ const K_OBEN = { name: 'oben', auge: [3.6, 6.2, 5.9], ziel: [0, .75, -.25], fov:
 const kreis = (t, r, h, tempo, ph) => ({ auge: [Math.sin(t * tempo + (ph || 0)) * r, h + Math.sin(t * .13) * .3, Math.cos(t * tempo + (ph || 0)) * r], ziel: [0, 1.25, 0], fov: .78 });
 const fahrt = (a, b, z0, z1, f0, f1) => u => ({ auge: V3.lerp(a, b, u), ziel: z1 ? V3.lerp(z0, z1, u) : z0, fov: f1 === undefined ? (f0 || .74) : lerp(f0, f1, u) });
 let film = { fn: () => kreis(jetzt(), 12.5, 4.4, .045), t0: 0, dauer: 1 }, kamAlt = null, kamBlend = 1, kamBlendSek = 1;
-function schuss(fn, dauer, blendSek) { if (blendSek) { kamAlt = kamFilm(jetzt()); kamBlend = 0; kamBlendSek = blendSek; } else kamBlend = 1; film = { fn, t0: jetzt(), dauer: dauer || 1 }; }
+function schuss(fn, dauer, blendSek) { spur('kamera'); if (blendSek) { kamAlt = kamFilm(jetzt()); kamBlend = 0; kamBlendSek = blendSek; } else kamBlend = 1; film = { fn, t0: jetzt(), dauer: dauer || 1 }; }
 function kamFilm(t) { const u = klemme((t - film.t0) / film.dauer, 0, 1), k = film.fn(u * (2 - u) * .5 + u * .5, t - film.t0); if (kamBlend < 1 && kamAlt) { const e = weich(kamBlend); return { auge: V3.lerp(kamAlt.auge, k.auge, e), ziel: V3.lerp(kamAlt.ziel, k.ziel, e), fov: lerp(kamAlt.fov, k.fov, e) }; } return k; }
 
 // ---------------- Ablauf
 const tafelText = () => { SP.forEach((s, i) => { const e = $(i ? 'tM' : 'tP'), da = jetzt() - s.zeit < 8, ok = s.ki || (s.bereit && da); e.classList.toggle('bereit', ok); e.querySelector('i').textContent = ok ? 'BEREIT' : da ? 'verbunden – Zugriff erlauben' : (i ? 'wartet auf ihren Chip' : 'wartet auf seinen Chip'); }); };
 function tafeln(an) { $('tP').style.opacity = an ? 1 : 0; $('tM').style.opacity = an ? 1 : 0; }
 function hinweis(txt) { const h = $('hinweis'); if (txt) h.textContent = txt; h.classList.toggle('an', !!txt); }
-function gross(h, p) { const g = $('gross'); if (h === null) { g.classList.remove('an'); return; } g.querySelector('h1').textContent = h; g.querySelector('p').textContent = p || ''; g.classList.add('an'); }
+function gross(h, p) { spur('gross ' + (h === null ? 'aus' : 'an')); const g = $('gross'); if (h === null) { g.classList.remove('an'); return; } g.querySelector('h1').textContent = h; g.querySelector('p').textContent = p || ''; g.classList.add('an'); }
 let amb = null, mahl = null, grollen = null, feuerK = null;
 function tonAn() { if (amb || !K.geladen()) return; amb = K.schleife('amb', { gain: .5, ein: 2 }); grollen = K.schleife('grollen', { gain: 0 }); mahl = K.schleife('mahl', { gain: 0 }); feuerK = K.schleife('feuer', { gain: 0 }); }
 
@@ -1078,12 +1082,19 @@ function uhr(t) {
 
 // ---------------- Start
 let tLetzt = jetzt(), tonFertig = false;
-function bild() { requestAnimationFrame(bild); const t = jetzt(), roh = t - tLetzt, dt = Math.min(.05, Math.max(.001, roh)); tLetzt = t; if (probe) probe.push(roh * 1000); if (DUNKEL && roh > .25 && t - tSeite / 1000 > 12) ruckler.push({ ms: Math.round(roh * 1000), bei: marke, t: +((performance.now() - tSeite) / 1000).toFixed(1) }); if (messung) arbeit = Math.min(arbeit, WPM * .5); logik(t, dt); zeichnen(t, dt); hud(t); }
+function bild() {
+  requestAnimationFrame(bild); const p0 = performance.now(), t = p0 / 1000, roh = t - tLetzt, dt = Math.min(.05, Math.max(.001, roh)); tLetzt = t; if (probe) probe.push(roh * 1000);
+  if (DUNKEL) {
+    if (roh > .2 && p0 - tSeite > 12000) ruckler.push({ ms: Math.round(roh * 1000), bei: marke, t: +((p0 - tSeite) / 1000).toFixed(1), js: Math.round(jsLetzt), p0, spur: spurL.filter(x => x[0] > p0 - roh * 1000 - 1500).map(x => x[1] + '@' + Math.round(x[0] - (p0 - roh * 1000))).slice(-6).join(' | ') });
+    if (markenMess) { const m = proMarke[marke] || (proMarke[marke] = [0, 0]); m[0] += roh * 1000; m[1]++; }
+  }
+  if (messung) arbeit = Math.min(arbeit, WPM * .5); logik(t, dt); zeichnen(t, dt); hud(t); jsLetzt = performance.now() - p0;
+}
 async function dunkelTest() {
   if (dunkelTest.laeuft || !R) return; dunkelTest.laeuft = true; gemessen = true;
   const schlaf = ms => new Promise(r => setTimeout(r, ms)), stat = a => { const s = a.slice().sort((x, y) => x - y), n = s.length || 1; return { bilder: s.length, mittel: +(s.reduce((x, y) => x + y, 0) / n).toFixed(1), p95: +(s[Math.floor(n * .95)] || 0).toFixed(1), max: +(s[n - 1] || 0).toFixed(1) }; };
   await schlaf(400);
-  melde('umgebung', { ua: navigator.userAgent, b: innerWidth, h: innerHeight, dpr: devicePixelRatio, schirm: screen.width + 'x' + screen.height, kerne: navigator.hardwareConcurrency || 0, speicherGB: navigator.deviceMemory || 0, vollbild: !!document.fullscreenElement, bruecke: BRUECKE, sichtbar: document.visibilityState });
+  melde('umgebung', { bau: BAU, ua: navigator.userAgent.replace(/^.*(Chrome\/[\d.]+).*$/, '$1'), b: innerWidth, h: innerHeight, dpr: devicePixelRatio, schirm: screen.width + 'x' + screen.height, kerne: navigator.hardwareConcurrency || 0, speicherGB: navigator.deviceMemory || 0, vollbild: !!document.fullscreenElement, bruecke: BRUECKE, sichtbar: document.visibilityState });
   const gl = R.gl, dbg = gl.getExtension('WEBGL_debug_renderer_info');
   melde('grafik', { karte: String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 80), textur: gl.getParameter(gl.MAX_TEXTURE_SIZE), punkt: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1], hochgenau: gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision, fehler: gl.getError() });
   for (let i = 0; i < 150 && !tonFertig; i++) await schlaf(200);
@@ -1096,15 +1107,33 @@ async function dunkelTest() {
   await schlaf(2500);   // Anlauf abwarten
   const miss = async sek => { probe = []; await schlaf(sek * 1000); const st = stat(probe); probe = null; return st; };
   for (const q of [.5, 2 / 3, .8, 1]) { aufloesung(q); await schlaf(700); const st = await miss(2.6); st.q = +q.toFixed(2); melde('tempo', st); if (st.mittel < 25 && st.p95 < 42) wahl = q; }
-  aufloesung(2 / 3); await schlaf(600); const teile = {};
-  for (const [name, aus] of [['alles', []], ['ohneRahmen', ['hud']], ['ohneAnzeige', ['uhr']], ['ohneEgo', ['ego']], ['ohneLichter', ['klar']], ['ohneUmriss', ['umriss']], ['ohne3D', ['gl']]]) { for (const k in PF) PF[k] = 1; aus.forEach(k => { PF[k] = 0; }); await schlaf(400); teile[name] = (await miss(2)).mittel; }
-  for (const k in PF) PF[k] = 1; melde('teile', teile);
-  aufloesung(parseFloat(HP.get('q')) || wahl); melde('wahl', { q: +QF.toFixed(2), kanten: R.gl.getContextAttributes().antialias, spar: SPAR });
+  aufloesung(2 / 3); await schlaf(900);
+  // Labor: jede Sache einzeln ausloesen und 2,2 Sekunden lang zusehen, ob das Bild haengt [Aufruf ms, groesste Luecke ms, lange Aufgaben ms]
+  const labor = async fn => { const a = performance.now(); let luecke = 0, letzter = a, an = true; const z = () => { const n = performance.now(); luecke = Math.max(luecke, n - letzter); letzter = n; if (an) requestAnimationFrame(z); }; requestAnimationFrame(z); let ruf = 0; try { const r0 = performance.now(); fn(); ruf = performance.now() - r0; } catch (e) { ruf = -1; } await schlaf(2200); an = false; return [Math.round(ruf), Math.round(luecke), lang.filter(l => l[0] + l[1] > a && l[0] < a + 2300).map(l => Math.round(l[1])).slice(0, 4)]; };
+  const L = {}; let h = null;
+  L.ruhe = await labor(() => {});
+  L.sprecher = await labor(() => { h = K.element('s16', { bus: 'stimme', gain: 1 }); });
+  L.sprecherNochmal = await labor(() => { h = K.element('s16', { bus: 'stimme', gain: 1 }); });
+  L.musik = await labor(() => { h = K.element('m_ende', { loop: true, gain: .5 }); });
+  L.musikSprung = await labor(() => { if (h && h.a) h.a.currentTime = 0; }); if (h) h.stopp(.2);
+  L.puffer = await labor(() => { K.los('monat1'); });
+  melde('labor1', L); const M = {};
+  M.titel = await labor(() => gross('Zwölf Fitnesskuchen', 'Jeden Monat einer · ein ganzes Jahr lang')); gross(null);
+  M.blitz = await labor(() => { $('weiss').style.transition = 'none'; $('weiss').style.opacity = .95; setTimeout(() => { $('weiss').style.transition = 'opacity 1.8s ease-out'; $('weiss').style.opacity = 0; }, 90); });
+  M.funken = await labor(() => { for (let i = 0; i < 140; i++) { const a = Math.random() * 6.283, e = Math.random() * 1.3, v = 3 + Math.random() * 7; W.funke([0, 1.25, 0], [Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v + 2, Math.sin(a) * Math.cos(e) * v], 1.2 + Math.random() * 1.6, [1, .86, .5, 0], .12, 5); } });
+  M.untertitel = await labor(() => untertitel(TEXT.s12, 1.8));
+  M.chips = await labor(() => { chips = { t0: jetzt() }; }); chips = null;
+  M.groesser = await labor(() => aufloesung(.8));
+  M.kleiner = await labor(() => aufloesung(2 / 3));
+  melde('labor2', M);
+  aufloesung(parseFloat(HP.get('q')) || 2 / 3); melde('wahl', { q: +QF.toFixed(2), kanten: R.gl.getContextAttributes().antialias, spar: SPAR });
   // danach der ganze Rest einmal durch: Bruch, Finale, Chips, Ende
-  messung = false; arbeit = 11.5 * WPM; probe = []; const t0 = performance.now();
+  await schlaf(500); ruckler.length = 0; messung = false; markenMess = true; arbeit = 11.5 * WPM; probe = []; const t0 = performance.now();
   for (let i = 0; i < 700 && stufe !== 'ende'; i++) await schlaf(200);
+  await schlaf(2500); markenMess = false;
   const st = stat(probe); probe = null; st.dauer = +((performance.now() - t0) / 1000).toFixed(0); st.stufe = stufe; melde('finale', st);
-  melde('ruckler', ruckler.slice(0, 12));
+  const ab = {}; for (const k in proMarke) ab[k] = +(proMarke[k][0] / proMarke[k][1]).toFixed(1); melde('abschnitte', ab);
+  melde('ruckler', ruckler.slice(0, 12).map(r => ({ ms: r.ms, bei: r.bei, t: r.t, js: r.js, lang: lang.filter(l => l[0] + l[1] > r.p0 - r.ms - 40 && l[0] < r.p0 + 40).map(l => Math.round(l[1])).slice(0, 4), spur: r.spur })));
   melde('fertig', { fehler: fehlerListe.slice(0, 8), vollbild: !!document.fullscreenElement, haufen: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, funk: netz ? netz.offen() : 0 });
 }
 if (R) {
