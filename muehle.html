@@ -673,7 +673,9 @@ function Klang() {
   const K = {
     daten: n => (info[n] && info[n].daten) || null, geladen: () => geladen, laeuft: () => !!ctx && ctx.state === 'running', hat: n => !!(puf[n] || el[n]),
     dauer: n => (info[n] && info[n].d) || (puf[n] ? puf[n].duration : 0),
-    start() { init(); if (ctx && ctx.state !== 'running') return ctx.resume().catch(() => {}); return Promise.resolve(); },
+    start() { init(); K.segnen(); if (ctx && ctx.state !== 'running') return ctx.resume().catch(() => {}); return Promise.resolve(); },
+    // Safari laesst ein Audio-Element nur spielen, wenn es einmal in einem Tipper gestartet wurde: also alle kurz stumm anspielen
+    segnen() { for (const n in el) { const e = el[n]; if (e.frei || !e.a.paused) continue; e.frei = true; try { e.a.muted = true; const p = e.a.play(); const zu = () => { try { e.a.pause(); e.a.currentTime = 0; } catch (er) {} e.a.muted = false; }; if (p && p.then) p.then(zu, () => { e.a.muted = false; e.frei = false; }); else zu(); } catch (er) { e.frei = false; } } },
     async laden(url, key) {
       init(); if (!ctx) return false;
       try {
@@ -922,7 +924,7 @@ async function bruch() {
 // ---------------- Verbindung zu den Handys
 const urls = HP.get('b') ? HP.get('b').split(',') : VERMITTLER;
 const netz = raum ? NetzTV(raum, urls, {
-  hallo(o) { const s = SP[idx(o.w)]; if (!s) return; const neu = jetzt() - s.zeit > 8 || s.id !== o.i; s.id = o.i; s.zeit = jetzt(); s.ki = false; const war = s.bereit; s.bereit = !!o.b; if (s.bereit && (!war || neu) && !s.gemeldet) { s.gemeldet = true; bereitGeworden(s); } if (!s.bereit) s.gemeldet = false; if (stufe === 'start') intro(); },
+  hallo(o) { const s = SP[idx(o.w)]; if (!s) return; const neu = jetzt() - s.zeit > 8 || s.id !== o.i; s.id = o.i; s.zeit = jetzt(); s.ki = false; const war = s.bereit; s.bereit = !!o.b; if (s.bereit && (!war || neu) && !s.gemeldet) { s.gemeldet = true; bereitGeworden(s); } if (!s.bereit) s.gemeldet = false; if (stufe === 'start' && tonFertig) intro(); },
   bewegung(o, direkt) { const s = SP.find(q => q.id === o.i); if (!s) return; s.vRoh = +o.v || 0; s.zeit = s.bZeit = jetzt(); s.direkt = direkt; },
   direkt(id, an) { const s = SP.find(q => q.id === id); if (s) s.direkt = an; }
 }) : null;
@@ -932,7 +934,7 @@ setInterval(() => melden(), 250);
 // ---------------- Eingabe am Fernseher: OK-Taste (oder Tipper) fuehrt weiter, falls etwas haengt
 function taste() {
   K.start();
-  if (stufe === 'start') { intro(); return; }
+  if (stufe === 'start') { if (!tonFertig) return; intro(); return; }
   if (stufe === 'intro') { ++folge; K.stimmeAus(); K.musik(null, { aus: .3 }); lobby(); return; }
   if (stufe === 'lobby') { SP.forEach(s => { if (!dabei(s)) { s.ki = true; bereitGeworden(s); } }); ++folge; setTimeout(() => { redetBis = 0; regel(); }, 300); return; }
   if (stufe === 'regel') { K.stimmeAus(); redetBis = 0; spielStart(); return; }
@@ -1050,15 +1052,17 @@ function uhr(t) {
 }
 
 // ---------------- Start
-let tLetzt = jetzt();
+let tLetzt = jetzt(), tonFertig = false;
 function bild() { requestAnimationFrame(bild); const t = jetzt(), dt = Math.min(.05, Math.max(.001, t - tLetzt)); tLetzt = t; logik(t, dt); zeichnen(t, dt); hud(t); }
 if (R) {
   schuss((u, s) => kreis(s, 12.5, 4.4, .045), 1); requestAnimationFrame(bild);
   const pk = HP.get('k'), pf = HP.get('f') || (pk ? 'klang.bin' : 'klang.pak');
-  K.laden(pf, pk).then(ok => { window.__klang = ok; const c = K.daten('chips'); if (c) W.chips(c); if (ok && stufe !== 'start') tonAn(); });
-  setTimeout(() => { $('schwarz').style.opacity = 0; if (!AUTO && !DEMO) $('tipp').style.display = 'block'; }, 400);
-  if (DEMO) { SP.forEach(s => { s.ki = true; }); setTimeout(() => { if (HP.get('ab') === 'spiel') { stufe = 'lobby'; regel(); } else intro(); }, 900); }
-  else if (AUTO) setTimeout(intro, 2500);
+  const fertig = ok => { if (tonFertig) return; tonFertig = true; window.__klang = ok; const c = K.daten('chips'); if (c) W.chips(c); if (ok && stufe !== 'start') tonAn(); if (stufe === 'start' && !AUTO && !DEMO) $('tipp').textContent = 'OK drücken'; };
+  K.laden(pf, pk).then(fertig); setTimeout(() => fertig(false), 15000);
+  setTimeout(() => { $('schwarz').style.opacity = 0; if (!AUTO && !DEMO) { $('tipp').textContent = tonFertig ? 'OK drücken' : 'Lädt …'; $('tipp').style.display = 'block'; } }, 400);
+  const wennTon = fn => { const z = setInterval(() => { if (tonFertig) { clearInterval(z); fn(); } }, 200); };
+  if (DEMO) { SP.forEach(s => { s.ki = true; }); wennTon(() => setTimeout(() => { if (HP.get('ab') === 'spiel') { stufe = 'lobby'; regel(); } else intro(); }, 600)); }
+  else if (AUTO) wennTon(() => setTimeout(intro, 2000));
 }
 window.__zustand = () => ({ stufe, th: +th.toFixed(3), om: +om.toFixed(2), monate, arbeit: +arbeit.toFixed(2), imTakt, schnell, flip, teil: +teil.toFixed(2), q: QF, klang: K.geladen(), ton: K.laeuft(), spieler: SP.map(s => ({ wer: s.wer, bereit: s.bereit, ki: s.ki, da: +s.da.toFixed(2), v: +s.v.toFixed(2), direkt: s.direkt, zone: s.zone })), unter: $('unter').classList.contains('an') ? $('unter').textContent : '', gross: $('gross').classList.contains('an') ? $('gross').textContent.trim() : '', funk: netz ? netz.offen() : 0 });
 window.__test = { setze: o => { if (o.arbeit !== undefined) arbeit = o.arbeit; if (o.stufe) stufe = o.stufe; }, SP };
