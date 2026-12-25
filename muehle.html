@@ -32,6 +32,9 @@ html, body { margin: 0; height: 100%; background: #03060d; overflow: hidden; cur
 #tP { left: 64px; } #tM { right: 64px; text-align: right; }
 #unter { position: absolute; left: 210px; right: 210px; bottom: 70px; text-align: center; font-size: 46px; line-height: 1.22; font-style: italic; font-weight: 500; color: #fff6dd; text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; background: radial-gradient(closest-side, rgba(0,0,0,.62), rgba(0,0,0,.4) 60%, rgba(0,0,0,0)); padding: 26px 60px; opacity: 0; transition: opacity .35s; pointer-events: none; }
 #unter.an { opacity: 1; } #unter.spiel { bottom: auto; top: 452px; left: 150px; right: 150px; font-size: 40px; } #unter.mitte { bottom: 214px; }
+#adresse { position: absolute; left: 0; right: 0; top: 148px; text-align: center; font: 500 30px/1.2 'Cormorant Garamond', Georgia, serif; font-style: italic; color: #e9e2cf; opacity: 0; transition: opacity .8s; text-shadow: 0 2px 0 #000, 2px 0 0 rgba(0,0,0,.7), -2px 0 0 rgba(0,0,0,.7); pointer-events: none; }
+#adresse.an { opacity: .95; }
+#adresse b { font: 600 32px/1.2 Verdana, 'DejaVu Sans', Arial, sans-serif; font-style: normal; letter-spacing: .03em; color: #f1cf7a; }
 #gross { position: absolute; left: 0; right: 0; top: 96px; text-align: center; opacity: 0; transition: opacity 1.1s; pointer-events: none; }
 #gross.an { opacity: 1; }
 #gross h1 { margin: 0; font: 700 104px Cinzel, Georgia, serif; letter-spacing: .1em; color: #f1cf7a; text-shadow: 0 4px 0 rgba(0,0,0,.75), 3px 0 0 rgba(0,0,0,.4), -3px 0 0 rgba(0,0,0,.4); }
@@ -61,6 +64,7 @@ html, body { margin: 0; height: 100%; background: #03060d; overflow: hidden; cur
   <div class="tafel" id="tP"><b>PAPA</b><i>wartet auf seinen Chip</i></div>
   <div class="tafel" id="tM"><b>MAMA</b><i>wartet auf ihren Chip</i></div>
   <div id="hinweis"></div>
+  <div id="adresse" aria-hidden="true">Chip am Handy scannen:&nbsp; <b>99mz956skv-cyber.github.io/geschenk</b></div>
   <div id="gross"><h1></h1><p></p></div>
   <div id="unter"></div>
   <div id="weiss"></div><div id="schwarz"></div>
@@ -673,7 +677,7 @@ function Klang() {
   function init() {
     if (ctx || !AC) return; try { ctx = K.sparsam ? new AC({ sampleRate: 32000 }) : new AC(); } catch (e) { ctx = new AC(); }
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .004; lim.release.value = .2; lim.connect(ctx.destination);
-    for (const [n, g] of [['musik', .8], ['klang', 1], ['stimme', 1.15]]) { bus[n] = ctx.createGain(); bus[n].gain.value = K.stumm ? 0 : g; bus[n].basis = K.stumm ? 0 : g; bus[n].connect(lim); }
+    for (const [n, g] of [['musik', .8], ['klang', 1], ['stimme', 1.3]]) { bus[n] = ctx.createGain(); bus[n].gain.value = K.stumm ? 0 : g; bus[n].basis = K.stumm ? 0 : g; bus[n].connect(lim); }
   }
   const t0 = () => ctx.currentTime;
   const rampe = (param, wert, sek) => { const t = t0(); try { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(wert, t + Math.max(.01, sek || .05)); } catch (e) { param.value = wert; } };
@@ -732,7 +736,7 @@ function Klang() {
     // Sprecher: die Musik tritt so lange zurueck
     stimme(n) {
       if (!el[n] || !ctx) return 0;
-      duckN++; rampe(bus.musik.gain, bus.musik.basis * .38, .25); rampe(bus.klang.gain, bus.klang.basis * .7, .25);
+      duckN++; rampe(bus.musik.gain, bus.musik.basis * .26, .2); rampe(bus.klang.gain, bus.klang.basis * .5, .2);   // waehrend der Sprecher redet, treten Musik und Geraeusche deutlich zurueck
       const h = K.element(n, { bus: 'stimme', gain: 1 }), d = K.dauer(n) || 3;
       setTimeout(() => { if (--duckN <= 0) { duckN = 0; rampe(bus.musik.gain, bus.musik.basis, .6); rampe(bus.klang.gain, bus.klang.basis, .6); } }, d * 1000 + 150);
       K._stimme = h; return d;
@@ -818,7 +822,7 @@ aufloesung(QF);
 const BRUECKE = !!window.FireBrowserBridge, SPAR = HP.get('spar') ? HP.get('spar') === '1' : BRUECKE;   // Sparmodus fuer den Fire TV Stick: ohne Kantenglaettung, weniger durchscheinende Lichter
 const R = Maschine(cv, { aa: HP.get('aa') ? HP.get('aa') === '1' : !SPAR }), W = R ? Welt(R) : null, K = Klang();
 // Dunkeltest: der Bildschirm bleibt schwarz und stumm, die Seite prueft sich selbst und schreibt das Ergebnis als schwarzen Text (lesbar nur fuer die Bruecke)
-const BAU = "12-25 19:07" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
+const BAU = "12-25 19:27" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
 const PF = { hud: 1, uhr: 1, ego: 1, klar: 1, umriss: 1, gl: 1 }, ruckler = []; let marke = 'start';
 // Spurensuche fuer den Selbsttest: was lief kurz vor einem Haenger, und war der Hauptfaden blockiert?
 const lang = [], spurL = [], proMarke = {}; let jsLetzt = 0, markenMess = false;
@@ -904,7 +908,7 @@ function kamFilm(t) { const u = klemme((t - film.t0) / film.dauer, 0, 1), k = fi
 // ---------------- Ablauf
 const tafelText = () => { SP.forEach((s, i) => { const e = $(i ? 'tM' : 'tP'), da = jetzt() - s.zeit < 8, ok = s.ki || (s.bereit && da); e.classList.toggle('bereit', ok); e.querySelector('i').textContent = ok ? 'BEREIT' : da ? 'verbunden – Zugriff erlauben' : (i ? 'wartet auf ihren Chip' : 'wartet auf seinen Chip'); }); };
 function tafeln(an) { $('tP').style.opacity = an ? 1 : 0; $('tM').style.opacity = an ? 1 : 0; }
-function hinweis(txt) { const h = $('hinweis'); if (txt) h.textContent = txt; h.classList.toggle('an', !!txt); }
+function hinweis(txt) { const h = $('hinweis'); if (txt) h.textContent = txt; h.classList.toggle('an', !!txt); $('adresse').classList.toggle('an', !!txt); }
 function gross(h, p) { spur('gross ' + (h === null ? 'aus' : 'an')); const g = $('gross'); if (h === null) { g.classList.remove('an'); return; } g.querySelector('h1').textContent = h; g.querySelector('p').textContent = p || ''; g.classList.add('an'); }
 let amb = null, mahl = null, grollen = null, feuerK = null;
 function tonAn() { if (amb || !K.geladen()) return; amb = K.schleife('amb', { gain: .5, ein: 2 }); grollen = K.schleife('grollen', { gain: 0 }); mahl = K.schleife('mahl', { gain: 0 }); feuerK = K.schleife('feuer', { gain: 0 }); }
