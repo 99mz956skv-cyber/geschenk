@@ -822,7 +822,7 @@ aufloesung(QF);
 const BRUECKE = !!window.FireBrowserBridge, SPAR = HP.get('spar') ? HP.get('spar') === '1' : BRUECKE;   // Sparmodus fuer den Fire TV Stick: ohne Kantenglaettung, weniger durchscheinende Lichter
 const R = Maschine(cv, { aa: HP.get('aa') ? HP.get('aa') === '1' : !SPAR }), W = R ? Welt(R) : null, K = Klang();
 // Dunkeltest: der Bildschirm bleibt schwarz und stumm, die Seite prueft sich selbst und schreibt das Ergebnis als schwarzen Text (lesbar nur fuer die Bruecke)
-const BAU = "12-25 19:27" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
+const BAU = "12-25 19:34" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
 const PF = { hud: 1, uhr: 1, ego: 1, klar: 1, umriss: 1, gl: 1 }, ruckler = []; let marke = 'start';
 // Spurensuche fuer den Selbsttest: was lief kurz vor einem Haenger, und war der Hauptfaden blockiert?
 const lang = [], spurL = [], proMarke = {}; let jsLetzt = 0, markenMess = false;
@@ -876,7 +876,7 @@ const idx = w => w === 'p' ? 0 : w === 'm' ? 1 : -1, dabei = s => s.ki || s.hilf
 // ---------------- Zustand des Spiels
 const ELL = parseFloat(HP.get('ell')) || .45, WMIN = .3, WMAX = parseFloat(HP.get('wmax')) || 2.3, WTOP = 3.3, THMAX = .56, WPM = parseFloat(HP.get('wpm')) || .9;
 let stufe = 'start', tStufe = jetzt(), th = 0, om = 0, arbeit = 0, monate = 0, richt = 1, imTakt = false, schnell = false, flip = 1;
-let fortschrittZeit = 0, gnade = false, geduld = 22, hilfeAlle = false, okZahl = 0, lobbyUhr = 0, armZeit = -1e9;
+let fortschrittZeit = 0, gnade = false, geduld = 22, hilfeAlle = false, okZahl = 0, lobbyUhr = 0, armZeit = -1e9, startet = false;
 let taktZeit = 0, gegenZeit = 0, gegenLang = 0, schnellZeit = 0, alleinP = 0, alleinM = 0, anschlagZeit = 0, amAnschlag = false, taktLang = 0, letzterRuf = -99, rufe = {}, sagte10 = false, sagte11 = false;
 const glanz = new Array(12).fill(0);
 let teil = 0, teilSoll = 0, beben = 0, blitz = 0, welle = -1, tBruch = -1, tag = 0, schnee = 0, zittern = 0, ruck = 0, kornAus = false, kuchen = null, chips = null, gelandet = new Array(12).fill(false);
@@ -891,7 +891,7 @@ function lage() {
       p = document.createElement('p'); p.id = 'lage'; n.appendChild(p);
       if (PROBE) [['1', 'position:absolute;left:0;top:0;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0'], ['2', 'position:absolute;left:0;top:0;margin:0;font-size:4px;line-height:1;white-space:nowrap;color:rgba(255,255,255,.012)'], ['3', 'position:absolute;left:0;top:6px;margin:0;font-size:4px;line-height:1;white-space:nowrap;color:#03060c'], ['4', 'position:absolute;left:0;top:12px;margin:0;font-size:4px;line-height:1;white-space:nowrap;color:#fff;opacity:.012'], ['5', 'position:absolute;left:0;top:18px;margin:0;font-size:4px;line-height:1;white-space:nowrap;color:transparent'], ['6', 'position:absolute;left:-4000px;top:0;margin:0;font-size:12px;white-space:nowrap;color:#fff']].forEach(v => { const q = document.createElement('p'); q.style.cssText = v[1]; q.textContent = 'MX' + v[0] + ' lesbar'; n.parentNode.appendChild(q); });   // Versuch: welche unsichtbare Schreibweise kann die Bruecke lesen?
     }
-    const tx = 'ML ' + BAU + ' stufe=' + stufe + ' voll=' + (document.fullscreenElement ? 1 : 0) + ' ok=' + okZahl + ' paket=' + (K.geladen() ? 1 : 0) + ' ton=' + (K.laeuft() ? 1 : 0) + ' funk=' + (netz ? netz.offen() : 0) + ' handys=' + SP.map(s => (s.id && jetzt() - s.zeit < 5 ? (s.bereit ? 'B' : 'd') : s.ki ? 'K' : '-')).join('') + ' monate=' + monate + ' q=' + QF.toFixed(2) + ' fehler=' + fehlerListe.length + (TESTLAUF ? ' TESTLAUF bps=' + Math.round(bps) + ' v=' + SP.map(s => s.v.toFixed(2)).join('/') + ' marke=' + [...HANDYS.values()].map(x => x.h + (x.chip ? 'm' : 'p')).join(',') : '') + (PROBE ? ' ruck=' + ruckler.length + (ruckler.length ? ':' + Math.max.apply(null, ruckler.map(r => r.ms)) + '@' + ruckler.map(r => r.bei + '/' + r.t).slice(0, 4).join('+') : '') + ' weg=' + wegL.join(',') + ' zeit=' + Math.round((performance.now() - tSeite) / 1000) + (fehlerListe.length ? ' F=' + fehlerListe[0] : '') : '');
+    const tx = 'ML ' + BAU + ' stufe=' + stufe + ' voll=' + (document.fullscreenElement ? 1 : 0) + ' ok=' + okZahl + (startet ? ' startet' : '') + ' wpm=' + WPM + ' paket=' + (K.geladen() ? 1 : 0) + ' ton=' + (K.laeuft() ? 1 : 0) + ' funk=' + (netz ? netz.offen() : 0) + ' handys=' + SP.map(s => (s.id && jetzt() - s.zeit < 5 ? (s.bereit ? 'B' : 'd') : s.ki ? 'K' : '-')).join('') + ' monate=' + monate + ' q=' + QF.toFixed(2) + ' fehler=' + fehlerListe.length + (TESTLAUF ? ' TESTLAUF bps=' + Math.round(bps) + ' v=' + SP.map(s => s.v.toFixed(2)).join('/') + ' marke=' + [...HANDYS.values()].map(x => x.h + (x.chip ? 'm' : 'p')).join(',') : '') + (PROBE ? ' ruck=' + ruckler.length + (ruckler.length ? ':' + Math.max.apply(null, ruckler.map(r => r.ms)) + '@' + ruckler.map(r => r.bei + '/' + r.t).slice(0, 4).join('+') : '') + ' weg=' + wegL.join(',') + ' zeit=' + Math.round((performance.now() - tSeite) / 1000) + (fehlerListe.length ? ' F=' + fehlerListe[0] : '') : '');
     if (p.textContent !== tx) p.textContent = tx;
   } catch (e) {}
 }
@@ -978,7 +978,7 @@ const netz = raum ? NetzTV(raum, urls, {
     const t = jetzt(), chip = idx(o.w); if (chip < 0) return;
     let x = HANDYS.get(o.i); if (!x) { x = { seit: t, chip, h: '?', rolle: -1, b: false, zeit: t }; HANDYS.set(o.i, x); }
     x.zeit = t; x.chip = chip; if (o.h === 's' || o.h === 'a') x.h = o.h; x.b = !!o.b; zuteilen(t);
-    if (stufe === 'start' && tonFertig && bereitZumStart()) intro();
+    if (!BRUECKE && stufe === 'start' && tonFertig) intro();   // am Fire TV beginnt das Intro nur mit OK: so startet nichts aus Versehen, weil irgendwo noch eine Handy-Seite offen ist
   },
   bewegung(o, direkt) { const s = SP.find(q => q.id === o.i); if (!s) return; s.vRoh = +o.v || 0; s.zeit = s.bZeit = jetzt(); s.direkt = direkt; },
   direkt(id, an) { const s = SP.find(q => q.id === id); if (s) s.direkt = an; }
@@ -1024,7 +1024,12 @@ function taste() {
   const nun = performance.now(), erstes = BRUECKE && okZahl === 0 && !document.fullscreenElement; okZahl++; vollbild(); K.start();
   if (DUNKEL) { dunkelTest(); return; }
   if (TESTLAUF) return;   // im Testlauf schaltet OK nur auf Vollbild
-  if (stufe === 'start') { if (erstes) { armZeit = nun; return; } if (nun - armZeit < 4000 || !tonFertig) return; intro(); return; }   // am Stick schaltet das erste OK nur auf Vollbild; das zweite (oder der erste gescannte Chip) beginnt
+  if (stufe === 'start') {
+    if (erstes) { armZeit = nun; return; }                 // am Stick schaltet das erste OK (das schickt die Bruecke) nur auf Vollbild
+    if (nun - armZeit < 4000 || startet) return;
+    if (BRUECKE) { startet = true; $('tipp').textContent = 'Es beginnt …'; const los = () => { if (tonFertig) intro(); else setTimeout(los, 300); }; setTimeout(los, 5200); return; }   // erst blendet der Browser seinen Zeiger aus, dann beginnt das Intro
+    if (!tonFertig) return; intro(); return;
+  }
   if (stufe === 'intro') { ++folge; K.stimmeAus(); K.musik(null, { aus: .3 }); lobby(); return; }
   if (stufe === 'lobby') { lobbyWeiter(); return; }
   if (stufe === 'regel') { K.stimmeAus(); redetBis = 0; spielStart(); return; }
@@ -1221,7 +1226,7 @@ async function dunkelTest() {
 if (R) {
   schuss((u, s) => kreis(s, 12.5, 4.4, .045), 1); requestAnimationFrame(bild);
   const pk = HP.get('k'), pf = HP.get('f') || (pk ? 'klang.bin' : 'klang.pak');
-  const fertig = ok => { if (tonFertig) return; tonFertig = true; tonZeit = +((performance.now() - tSeite) / 1000).toFixed(1); window.__klang = ok; const c = K.daten('chips'); if (c) W.chips(c); if (ok && stufe !== 'start') tonAn(); if (stufe === 'start' && !AUTO && !DEMO) $('tipp').textContent = 'OK drücken'; };
+  const fertig = ok => { if (tonFertig) return; tonFertig = true; tonZeit = +((performance.now() - tSeite) / 1000).toFixed(1); window.__klang = ok; const c = K.daten('chips'); if (c) W.chips(c); if (ok && stufe !== 'start') tonAn(); if (stufe === 'start' && !AUTO && !DEMO && !startet) $('tipp').textContent = 'OK drücken'; };
   K.laden(pf, pk).then(fertig); setTimeout(() => fertig(false), 15000);
   setTimeout(() => { $('schwarz').style.opacity = 0; if (!AUTO && !DEMO) { $('tipp').textContent = tonFertig ? 'OK drücken' : 'Lädt …'; $('tipp').style.display = 'block'; } }, 400);
   if (DUNKEL) setTimeout(dunkelTest, 14000);   // falls kein OK ankommt, beginnt die Pruefung von selbst
