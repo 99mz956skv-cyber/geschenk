@@ -818,7 +818,7 @@ aufloesung(QF);
 const BRUECKE = !!window.FireBrowserBridge, SPAR = HP.get('spar') ? HP.get('spar') === '1' : BRUECKE;   // Sparmodus fuer den Fire TV Stick: ohne Kantenglaettung, weniger durchscheinende Lichter
 const R = Maschine(cv, { aa: HP.get('aa') ? HP.get('aa') === '1' : !SPAR }), W = R ? Welt(R) : null, K = Klang();
 // Dunkeltest: der Bildschirm bleibt schwarz und stumm, die Seite prueft sich selbst und schreibt das Ergebnis als schwarzen Text (lesbar nur fuer die Bruecke)
-const BAU = "12-25 18:57" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
+const BAU = "12-25 19:03" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
 const PF = { hud: 1, uhr: 1, ego: 1, klar: 1, umriss: 1, gl: 1 }, ruckler = []; let marke = 'start';
 // Spurensuche fuer den Selbsttest: was lief kurz vor einem Haenger, und war der Hauptfaden blockiert?
 const lang = [], spurL = [], proMarke = {}; let jsLetzt = 0, markenMess = false;
@@ -831,7 +831,7 @@ function melde(name, o) { const p = document.createElement('p'); p.textContent =
 Array.from(B.children).forEach(e => { if (e.id !== 'nacht') e.setAttribute('aria-hidden', 'true'); });
 if (DUNKEL) { document.documentElement.style.background = '#000'; document.body.style.background = '#000'; $('nacht').style.display = 'block'; K.stumm = true; K.spur = spur; }
 // Generalprobe am Fernseher: der echte Ablauf mit echten Tasten, aber das Bild bleibt schwarz und der Ton stumm
-const PROBE = HP.get('probe') === '1', wegL = [];
+const TESTLAUF = HP.get('test') === '1', PROBE = HP.get('probe') === '1' || TESTLAUF, wegL = []; let bps = 60;   // Testlauf: Fernseher schwarz und stumm, das Spiel laeuft sofort; am Handy sieht man live, was ankommt
 if (PROBE) { document.documentElement.style.background = '#000'; document.body.style.background = '#000'; K.stumm = true; const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:50;pointer-events:none'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); }
 if (BRUECKE) K.sparsam = true;
 function vollbild() { if (!(BRUECKE || HP.get('voll') === '1') || document.fullscreenElement) return; try { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
@@ -881,7 +881,7 @@ const setze = s => { stufe = s; tStufe = jetzt(); if (typeof wegL !== 'undefined
 function lage() {
   if (DUNKEL) return; try {
     let p = $('lage'); if (!p) { const n = $('nacht'); n.style.cssText = 'display:block;width:1100px;height:18px;background:transparent;color:transparent;pointer-events:none'; p = document.createElement('p'); p.id = 'lage'; n.appendChild(p); }
-    const tx = 'ML ' + BAU + ' stufe=' + stufe + ' voll=' + (document.fullscreenElement ? 1 : 0) + ' ok=' + okZahl + ' paket=' + (K.geladen() ? 1 : 0) + ' ton=' + (K.laeuft() ? 1 : 0) + ' funk=' + (netz ? netz.offen() : 0) + ' handys=' + SP.map(s => (s.id && jetzt() - s.zeit < 5 ? (s.bereit ? 'B' : 'd') : s.ki ? 'K' : '-')).join('') + ' monate=' + monate + ' q=' + QF.toFixed(2) + ' fehler=' + fehlerListe.length + (PROBE ? ' ruck=' + ruckler.length + (ruckler.length ? ':' + Math.max.apply(null, ruckler.map(r => r.ms)) + '@' + ruckler.map(r => r.bei + '/' + r.t).slice(0, 4).join('+') : '') + ' weg=' + wegL.join(',') + ' zeit=' + Math.round((performance.now() - tSeite) / 1000) + (fehlerListe.length ? ' F=' + fehlerListe[0] : '') : '');
+    const tx = 'ML ' + BAU + ' stufe=' + stufe + ' voll=' + (document.fullscreenElement ? 1 : 0) + ' ok=' + okZahl + ' paket=' + (K.geladen() ? 1 : 0) + ' ton=' + (K.laeuft() ? 1 : 0) + ' funk=' + (netz ? netz.offen() : 0) + ' handys=' + SP.map(s => (s.id && jetzt() - s.zeit < 5 ? (s.bereit ? 'B' : 'd') : s.ki ? 'K' : '-')).join('') + ' monate=' + monate + ' q=' + QF.toFixed(2) + ' fehler=' + fehlerListe.length + (TESTLAUF ? ' TESTLAUF bps=' + Math.round(bps) + ' v=' + SP.map(s => s.v.toFixed(2)).join('/') : '') + (PROBE ? ' ruck=' + ruckler.length + (ruckler.length ? ':' + Math.max.apply(null, ruckler.map(r => r.ms)) + '@' + ruckler.map(r => r.bei + '/' + r.t).slice(0, 4).join('+') : '') + ' weg=' + wegL.join(',') + ' zeit=' + Math.round((performance.now() - tSeite) / 1000) + (fehlerListe.length ? ' F=' + fehlerListe[0] : '') : '');
     if (p.textContent !== tx) p.textContent = tx;
   } catch (e) {}
 }
@@ -937,7 +937,7 @@ function monatFertig(k) {
   for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, v = 1.5 + Math.random() * 2.5; W.funke([0, 1.25, 0], [Math.cos(a) * v, 2 + Math.random() * 3, Math.sin(a) * v], .7 + Math.random() * .6, [1, .8, .35, 0], .09); }
   if (k === 5 && !sagte10) { sagte10 = true; sagWennFrei('s10'); } if (k === 9 && !sagte11) { sagte11 = true; sagWennFrei('s11'); }
   melden({ t: 'ev', e: 'monat', k: k + 1 });
-  if (k >= 11) bruch();
+  if (k >= 11) { if (TESTLAUF) setTimeout(() => { arbeit = 0; monate = 0; }, 1800); else bruch(); }   // im Testlauf zerbricht nichts: nach zwoelf Monaten geht es wieder bei null los
 }
 async function bruch() {
   if (stufe !== 'spiel') return; setze('bruch'); const f = ++folge; tBruch = jetzt(); teilSoll = 0; $('unter').classList.remove('spiel'); $('unter').classList.add('mitte');
@@ -973,8 +973,8 @@ const netz = raum ? NetzTV(raum, urls, {
   bewegung(o, direkt) { const s = SP.find(q => q.id === o.i); if (!s) return; s.vRoh = +o.v || 0; s.zeit = s.bZeit = jetzt(); s.direkt = direkt; },
   direkt(id, an) { const s = SP.find(q => q.id === id); if (s) s.direkt = an; }
 }) : null;
-function melden(extra) { if (!netz) return; if (extra) { netz.senden(extra); return; } netz.senden({ t: 'st', z: stufe, m: monate, r: richt, g: [SP[0].zone, SP[1].zone], ok: imTakt ? 1 : 0, ro: [SP[0].id, SP[1].id] }); }
-setInterval(() => melden(), 250);
+function melden(extra) { if (!netz) return; if (extra) { netz.senden(extra); return; } const o = { t: 'st', z: stufe, m: monate, r: richt, g: [SP[0].zone, SP[1].zone], ok: imTakt ? 1 : 0, ro: [SP[0].id, SP[1].id] }; if (TESTLAUF) { o.x = 1; o.d = [+SP[0].v.toFixed(2), +SP[1].v.toFixed(2), +th.toFixed(2), Math.round(bps), K.geladen() ? 1 : 0, +SP[0].gewinn.toFixed(1), +SP[1].gewinn.toFixed(1)]; } netz.senden(o); }
+setInterval(() => melden(), TESTLAUF ? 150 : 250);
 
 // ---------------- Wer ist wer? Der Chip sagt es. Die Handy-Marke sichert ab (Samsung = Papa, anderes Android = Mama), und zwei Handys bekommen nie dieselbe Rolle.
 const HANDYS = new Map(); let falschGesagt = false;
@@ -991,7 +991,7 @@ function zuteilen(t) {
     else if (A.chip !== B.chip) { A.rolle = A.chip; B.rolle = B.chip; }         // gleiche Marke: dann zaehlen die Chips
     else { A.rolle = A.chip; B.rolle = 1 - A.chip; }                            // gleiche Marke und derselbe Chip: wer zuerst da war, behaelt ihn
   }
-  for (const L of leb) { const s = SP[L.x.rolle], o = SP[1 - L.x.rolle]; if (o.id === L.id) { o.id = null; o.bereit = false; o.gemeldet = false; o.direkt = false; o.vRoh = 0; } if (s.id !== L.id) { s.id = L.id; s.bereit = false; s.gemeldet = false; s.vRoh = 0; s.direkt = netz ? netz.direkt(L.id) : false; s.gewinn = 1; s.typ = .45; s.hub = 0; s.inHub = false; } }
+  for (const L of leb) { const s = SP[L.x.rolle], o = SP[1 - L.x.rolle]; if (o.id === L.id) { o.id = null; o.bereit = false; o.gemeldet = false; o.direkt = false; o.vRoh = 0; } if (s.id !== L.id) { s.id = L.id; s.bereit = false; s.gemeldet = false; s.vRoh = 0; s.direkt = netz ? netz.direkt(L.id) : false; s.gewinn = 1; s.typ = .45; s.hub = 0; s.inHub = false; if (TESTLAUF) { arbeit = 0; monate = 0; } } }
   for (const L of leb) { const s = SP[L.x.rolle]; s.zeit = Math.max(s.zeit, L.x.zeit); s.ki = false; s.falsch = L.x.rolle !== L.x.chip; const war = s.bereit; s.bereit = L.x.b; if (s.bereit && !war && !s.gemeldet) { s.gemeldet = true; bereitGeworden(s); } if (!s.bereit) s.gemeldet = false; }
 }
 async function falscherChip() {   // der Sprecher sagt es an, gross steht es am Bildschirm; die Handys sind da schon richtig zugeordnet
@@ -1026,6 +1026,7 @@ addEventListener('click', taste);
 function ki(s, i, t) {   // Vertretung: bewegt sich so, wie der Balken es gerade braucht; folgt dem Menschen mit kleiner Verzoegerung
   const mensch = SP[1 - i], soll = richt * (i === 0 ? 1 : -1);
   if (!mensch.ki && !mensch.hilfe) { const wm = (i === 0 ? -mensch.v * flip : mensch.v) / ELL; return (Math.abs(wm) > WMIN * .5 ? wm * (i === 0 ? 1 : -1) : 0) * ELL * .98; }
+  if (TESTLAUF) return 0;   // im Testlauf bewegt sich die Vertretung nur mit einem Menschen mit
   return soll * ELL * (1.15 + .35 * Math.sin(t * 1.7 + i));
 }
 function logik(t, dt) {
@@ -1054,11 +1055,12 @@ function eichen(s) {   // stellt die Empfindlichkeit auf die Person ein: ein Hub
 }
 function spiel(t, dt) {
   // Sicherheitsnetze: das Spiel darf nie haengen bleiben
-  const still = t - fortschrittZeit; gnade = still > geduld;                                             // lange kein Monat: dann reicht es, wenn einer richtig schiebt
-  if (still > 50 && !hilfeAlle) { hilfeAlle = true; SP.forEach(s => { s.hilfe = true; }); }           // gar nichts geht: die Muehle mahlt von selbst zu Ende
+  const still = t - fortschrittZeit; gnade = !TESTLAUF && still > geduld;                                             // lange kein Monat: dann reicht es, wenn einer richtig schiebt
+  if (!TESTLAUF && still > 50 && !hilfeAlle) { hilfeAlle = true; SP.forEach(s => { s.hilfe = true; }); }           // gar nichts geht: die Muehle mahlt von selbst zu Ende
   SP.forEach(s => {
+    if (TESTLAUF && !s.ki && t - s.zeit > 6) { s.ki = true; s.bereit = false; }   // Testlauf: fehlt ein Handy, spielt die Vertretung mit
     if (s.ki) return;
-    if (!s.hilfe && t - s.zeit > 10) s.hilfe = true; else if (s.hilfe && !hilfeAlle && t - s.zeit < 1.5) s.hilfe = false;   // Handy weg (gesperrt, Seite zu): die Vertretung springt ein, bis es sich wieder meldet
+    if (!TESTLAUF && !s.hilfe && t - s.zeit > 10) s.hilfe = true; else if (s.hilfe && !hilfeAlle && t - s.zeit < 1.5) s.hilfe = false;   // Handy weg (gesperrt, Seite zu): die Vertretung springt ein, bis es sich wieder meldet
     if (!s.hilfe) s.gewinn += (eichen(s) - s.gewinn) * Math.min(1, dt * 2);
   });
   const wP = SP[0].v / ELL, wM = -SP[1].v * flip / ELL, aP = Math.abs(wP) > WMIN * .55, aM = Math.abs(wM) > WMIN * .55;
@@ -1152,7 +1154,7 @@ function uhr(t) {
 // ---------------- Start
 let tLetzt = jetzt(), tonFertig = false;
 function bild() {
-  requestAnimationFrame(bild); const p0 = performance.now(), t = p0 / 1000, roh = t - tLetzt, dt = Math.min(.05, Math.max(.001, roh)); tLetzt = t; if (probe) probe.push(roh * 1000);
+  requestAnimationFrame(bild); const p0 = performance.now(), t = p0 / 1000, roh = t - tLetzt, dt = Math.min(.05, Math.max(.001, roh)); tLetzt = t; bps += (1 / Math.max(roh, .004) - bps) * .05; if (probe) probe.push(roh * 1000);
   if (DUNKEL || PROBE) {
     if (roh > .2 && p0 - tSeite > 12000) ruckler.push({ ms: Math.round(roh * 1000), bei: marke, t: +((p0 - tSeite) / 1000).toFixed(1), js: Math.round(jsLetzt), p0, spur: spurL.filter(x => x[0] > p0 - roh * 1000 - 1500).map(x => x[1] + '@' + Math.round(x[0] - (p0 - roh * 1000))).slice(-6).join(' | ') });
     if (markenMess) { const m = proMarke[marke] || (proMarke[marke] = [0, 0]); m[0] += roh * 1000; m[1]++; }
@@ -1214,6 +1216,7 @@ if (R) {
   if (DUNKEL) setTimeout(dunkelTest, 14000);   // falls kein OK ankommt, beginnt die Pruefung von selbst
   const wennTon = fn => { const z = setInterval(() => { if (tonFertig) { clearInterval(z); fn(); } }, 200); };
   if (DEMO) { SP.forEach(s => { s.ki = true; }); wennTon(() => setTimeout(() => { if (HP.get('ab') === 'spiel') { stufe = 'lobby'; regel(); } else intro(); }, 600)); }
+  else if (TESTLAUF) wennTon(() => setTimeout(() => { SP.forEach(s => { if (!s.id) s.ki = true; }); stufe = 'lobby'; tafeln(false); spielStart(); }, 600));
   else if (AUTO) wennTon(() => setTimeout(intro, 2000));
 }
 window.__zustand = () => ({ dunkel: DUNKEL, stumm: !!K.stumm, meldungen: Array.from($('nacht').children).map(p => p.textContent), stufe, th: +th.toFixed(3), om: +om.toFixed(2), monate, arbeit: +arbeit.toFixed(2), imTakt, schnell, flip, teil: +teil.toFixed(2), q: QF, klang: K.geladen(), ton: K.laeuft(), gnade, geduld, hilfeAlle, okZahl, falschGesagt, spieler: SP.map(s => ({ wer: s.wer, id: s.id, falsch: s.falsch, hilfe: s.hilfe, gewinn: +s.gewinn.toFixed(2), typ: +s.typ.toFixed(2), bereit: s.bereit, ki: s.ki, da: +s.da.toFixed(2), v: +s.v.toFixed(2), direkt: s.direkt, zone: s.zone })), unter: $('unter').classList.contains('an') ? $('unter').textContent : '', gross: $('gross').classList.contains('an') ? $('gross').textContent.trim() : '', funk: netz ? netz.offen() : 0 });

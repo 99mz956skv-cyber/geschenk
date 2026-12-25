@@ -37,6 +37,7 @@ a, .link { color: #e8c46c; font-size: 21px; text-decoration: underline; text-und
 #funk i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.16); } #funk i.an { background: #6fc2ff; } #funk i.gold { background: #e8c46c; }
 #feld { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; display: none; align-items: center; justify-content: center; color: #b9c3d3; font-size: 20px; font-style: italic; border-top: 1px solid rgba(232,196,108,.3); background: rgba(6,12,22,.5); }
 #feld.an { display: flex; }
+#test { display: none; margin: 6px 0 0; padding: 10px 12px; max-width: 23em; text-align: left; white-space: pre-line; font: 500 16px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #d6e7ff; background: rgba(6,12,22,.78); border: 1px solid rgba(111,194,255,.55); border-radius: 8px; }
 .warn { display: none; margin: 8px 0 0; padding: 10px 14px; border: 2px solid #ff8a5c; border-radius: 8px; color: #ffe1d2; font-size: 20px; line-height: 1.2; background: rgba(120,30,10,.4); max-width: 19em; }
 #liste { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: calc(26px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom)); text-align: center; }
 #liste.an { display: block; }
@@ -67,6 +68,7 @@ a, .link { color: #e8c46c; font-size: 21px; text-decoration: underline; text-und
   <div id="ring"><div id="pfeil"></div><div id="was">BEREIT</div></div>
   <div id="stand">&nbsp;</div>
   <p class="leise" id="info">Schau zum Fernseher.</p>
+  <p id="test"></p>
   <span class="link" id="listeLink" style="display:none">Kuchenliste ansehen</span>
   <div id="feld">Kein Bewegungssensor: hier mit dem Finger nach oben und unten schieben.</div>
 </div>
@@ -250,6 +252,7 @@ const zeige = n => { for (const s of ['sStart', 'sBereit']) $(s).classList.toggl
 $('zurListe').addEventListener('click', () => zeige('liste')); $('listeLink').addEventListener('click', () => zeige('liste')); let bereitSeit = 0; $('zurueck').addEventListener('click', () => zeige(bereit ? 'sBereit' : 'sStart'));
 
 // ---------------- Bewegung messen: Tempo des Handys von dir weg (+) oder zu dir hin (-), in Metern pro Sekunde
+let rate = 0, rateAlt = 0, rateZeit = Date.now();
 let bereit = false, v = 0, pos = 0, vorspann = 0, ruhe = 0, ereignisse = 0, lage = null, finger = false, fy = 0, ft = 0, fv = 0, letztesSenden = 0;
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 addEventListener('deviceorientation', e => { if (e.beta != null) lage = [e.beta * Math.PI / 180, (e.gamma || 0) * Math.PI / 180]; });
@@ -290,7 +293,7 @@ feld.addEventListener('pointermove', e => { if (!e.buttons && e.pointerType === 
 // ---------------- Verbindung
 const urls = HP.get('b') ? HP.get('b').split(',') : VERMITTLER;
 let st = { z: '', m: 0, r: 1, g: [0, 0], ok: 0 }, tvGesehen = 0;
-const netz = NetzHand(raum, urls, ich, { status(o) { if (o.t === 'st') { st = o; tvGesehen = Date.now(); if (o.ro) { const k = o.ro.indexOf(ich); if (k >= 0 && (k === 0 ? 'p' : 'm') !== wer) rolle(k === 0 ? 'p' : 'm'); } } else if (o.t === 'ev') { if (o.e === 'monat' && navigator.vibrate) navigator.vibrate(60); if (o.e === 'bruch' && navigator.vibrate) navigator.vibrate([200, 80, 400]); } } });
+const netz = NetzHand(raum, urls, ich, { status(o) { if (o.t === 'st') { st = o; tvGesehen = Date.now(); if (o.ro) { const k = o.ro.indexOf(ich); if (k >= 0 && (k === 0 ? 'p' : 'm') !== wer) rolle(k === 0 ? 'p' : 'm'); } } else if (o.t === 'ev') { if (bereit && o.e === 'monat' && navigator.vibrate) navigator.vibrate(60); if (bereit && o.e === 'bruch' && navigator.vibrate) navigator.vibrate([200, 80, 400]); } } });
 setInterval(() => netz.senden({ t: 'hi', w: CHIP, h: marke, b: bereit ? 1 : 0 }), 700);
 let sperre = null, wach = null;
 function wachVideo() {   // aeltere iPhones kennen die Bildschirmsperre-Abfrage nicht: dort haelt ein winziges, stummes Video das Handy wach
@@ -313,7 +316,20 @@ const ring = $('ring'), pfeil = $('pfeil'), was = $('was');
 setInterval(() => {
   const f = $('funk').children; f[0].className = netz.offen() ? 'an' : ''; f[1].className = netz.direkt() ? 'gold' : (Date.now() - tvGesehen < 3000 ? 'an' : '');
   if (/regel|spiel|bruch|finale|ende/.test(st.z || '')) { $('falsch').style.display = 'none'; $('falsch2').style.display = 'none'; }   // sobald gespielt wird, ist der Hinweis erledigt
+  const testlauf = !!st.x && Date.now() - tvGesehen < 4000;
+  if (testlauf && !bereit) $('startInfo').textContent = 'Testlauf: Am Fernseher bleibt alles schwarz und stumm.';
   if (!bereit) return;
+  if (testlauf) {   // Testlauf: live zeigen, was das Handy misst und was der Fernseher daraus macht
+    const d = st.d || [], ii = wer === 'p' ? 0 : 1, vt = +d[ii] || 0, ja = '\u2713', nein = '\u2717', vz = x => (x >= 0 ? '+' : '') + x.toFixed(2);
+    const jetztS = Date.now(); if (jetztS - rateZeit > 1000) { rate = Math.round((ereignisse - rateAlt) * 1000 / (jetztS - rateZeit)); rateAlt = ereignisse; rateZeit = jetztS; }
+    $('test').style.display = 'block';
+    $('test').textContent = 'TESTLAUF \u2013 am Fernseher passiert nichts\n'
+      + 'Fernseher: verbunden ' + ja + (netz.direkt() ? ' (direkte Leitung ' + ja + ')' : ' (\u00fcber Funk)') + '\n'
+      + 'Sensor: ' + (finger ? nein + ' keiner, Finger-Schieber aktiv' : ja + ' ' + rate + ' Werte/s') + '\n'
+      + 'Dein Tempo: ' + vz(finger ? fv : v) + '  \u2192  Fernseher: ' + vz(vt) + ' ' + (vt > .07 ? 'DR\u00dcCKEN' : vt < -.07 ? 'ZIEHEN' : 'ruhig') + '\n'
+      + 'Balken: ' + Math.round((+d[2] || 0) * 57.3) + '\u00b0 \u00b7 Monate: ' + (st.m || 0) + ' von 12 \u00b7 im Takt ' + (st.ok ? ja : '\u2013') + '\n'
+      + 'Fernseher: ' + (d[3] || 0) + ' Bilder/s \u00b7 Ton geladen ' + (d[4] ? ja : nein) + ' \u00b7 du bist ' + (wer === 'p' ? 'PAPA' : 'MAMA');
+  } else $('test').style.display = 'none';
   const tvDa = Date.now() - tvGesehen < 4000, ichI = wer === 'p' ? 0 : 1, zone = st.g ? st.g[ichI] : 0, soll = (st.r || 1) * (ichI === 0 ? 1 : -1);
   if (st.z === 'ende' && tvDa && !$('liste').classList.contains('an') && !setInterval.gezeigt) { setInterval.gezeigt = true; zeige('liste'); return; }
   if (st.z === 'spiel' && tvDa) {
