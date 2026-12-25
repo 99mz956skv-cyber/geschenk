@@ -818,7 +818,7 @@ aufloesung(QF);
 const BRUECKE = !!window.FireBrowserBridge, SPAR = HP.get('spar') ? HP.get('spar') === '1' : BRUECKE;   // Sparmodus fuer den Fire TV Stick: ohne Kantenglaettung, weniger durchscheinende Lichter
 const R = Maschine(cv, { aa: HP.get('aa') ? HP.get('aa') === '1' : !SPAR }), W = R ? Welt(R) : null, K = Klang();
 // Dunkeltest: der Bildschirm bleibt schwarz und stumm, die Seite prueft sich selbst und schreibt das Ergebnis als schwarzen Text (lesbar nur fuer die Bruecke)
-const BAU = "12-25 19:03" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
+const BAU = "12-25 19:07" || '?', DUNKEL = HP.get('dunkel') === '1', fehlerListe = [], tSeite = performance.now();
 const PF = { hud: 1, uhr: 1, ego: 1, klar: 1, umriss: 1, gl: 1 }, ruckler = []; let marke = 'start';
 // Spurensuche fuer den Selbsttest: was lief kurz vor einem Haenger, und war der Hauptfaden blockiert?
 const lang = [], spurL = [], proMarke = {}; let jsLetzt = 0, markenMess = false;
@@ -880,8 +880,14 @@ const setze = s => { stufe = s; tStufe = jetzt(); if (typeof wegL !== 'undefined
 // Unsichtbare Statuszeile: daran kann die Bruecke am Fire TV ablesen, wo die Seite gerade steht (Stufe, Vollbild, Ton, Handys)
 function lage() {
   if (DUNKEL) return; try {
-    let p = $('lage'); if (!p) { const n = $('nacht'); n.style.cssText = 'display:block;width:1100px;height:18px;background:transparent;color:transparent;pointer-events:none'; p = document.createElement('p'); p.id = 'lage'; n.appendChild(p); }
-    const tx = 'ML ' + BAU + ' stufe=' + stufe + ' voll=' + (document.fullscreenElement ? 1 : 0) + ' ok=' + okZahl + ' paket=' + (K.geladen() ? 1 : 0) + ' ton=' + (K.laeuft() ? 1 : 0) + ' funk=' + (netz ? netz.offen() : 0) + ' handys=' + SP.map(s => (s.id && jetzt() - s.zeit < 5 ? (s.bereit ? 'B' : 'd') : s.ki ? 'K' : '-')).join('') + ' monate=' + monate + ' q=' + QF.toFixed(2) + ' fehler=' + fehlerListe.length + (TESTLAUF ? ' TESTLAUF bps=' + Math.round(bps) + ' v=' + SP.map(s => s.v.toFixed(2)).join('/') : '') + (PROBE ? ' ruck=' + ruckler.length + (ruckler.length ? ':' + Math.max.apply(null, ruckler.map(r => r.ms)) + '@' + ruckler.map(r => r.bei + '/' + r.t).slice(0, 4).join('+') : '') + ' weg=' + wegL.join(',') + ' zeit=' + Math.round((performance.now() - tSeite) / 1000) + (fehlerListe.length ? ' F=' + fehlerListe[0] : '') : '');
+    let p = $('lage'); const n = $('nacht');
+    if (!p) {
+      if (PROBE) n.style.display = 'block';   // das Bild ist in der Probe ohnehin schwarz: schwarze Schrift auf schwarzem Grund wie im Selbsttest, das liest die Bruecke sicher
+      else n.style.cssText = 'display:block;position:absolute;left:0;top:0;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;background:transparent;color:#000';   // fuer Zuschauer unsichtbar
+      p = document.createElement('p'); p.id = 'lage'; n.appendChild(p);
+      if (PROBE) [['1', 'position:absolute;left:0;top:0;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0'], ['2', 'position:absolute;left:0;top:0;margin:0;font-size:4px;line-height:1;white-space:nowrap;color:rgba(255,255,255,.012)'], ['3', 'position:absolute;left:0;top:6px;margin:0;font-size:4px;line-height:1;white-space:nowrap;color:#03060c'], ['4', 'position:absolute;left:0;top:12px;margin:0;font-size:4px;line-height:1;white-space:nowrap;color:#fff;opacity:.012'], ['5', 'position:absolute;left:0;top:18px;margin:0;font-size:4px;line-height:1;white-space:nowrap;color:transparent'], ['6', 'position:absolute;left:-4000px;top:0;margin:0;font-size:12px;white-space:nowrap;color:#fff']].forEach(v => { const q = document.createElement('p'); q.style.cssText = v[1]; q.textContent = 'MX' + v[0] + ' lesbar'; n.parentNode.appendChild(q); });   // Versuch: welche unsichtbare Schreibweise kann die Bruecke lesen?
+    }
+    const tx = 'ML ' + BAU + ' stufe=' + stufe + ' voll=' + (document.fullscreenElement ? 1 : 0) + ' ok=' + okZahl + ' paket=' + (K.geladen() ? 1 : 0) + ' ton=' + (K.laeuft() ? 1 : 0) + ' funk=' + (netz ? netz.offen() : 0) + ' handys=' + SP.map(s => (s.id && jetzt() - s.zeit < 5 ? (s.bereit ? 'B' : 'd') : s.ki ? 'K' : '-')).join('') + ' monate=' + monate + ' q=' + QF.toFixed(2) + ' fehler=' + fehlerListe.length + (TESTLAUF ? ' TESTLAUF bps=' + Math.round(bps) + ' v=' + SP.map(s => s.v.toFixed(2)).join('/') + ' marke=' + [...HANDYS.values()].map(x => x.h + (x.chip ? 'm' : 'p')).join(',') : '') + (PROBE ? ' ruck=' + ruckler.length + (ruckler.length ? ':' + Math.max.apply(null, ruckler.map(r => r.ms)) + '@' + ruckler.map(r => r.bei + '/' + r.t).slice(0, 4).join('+') : '') + ' weg=' + wegL.join(',') + ' zeit=' + Math.round((performance.now() - tSeite) / 1000) + (fehlerListe.length ? ' F=' + fehlerListe[0] : '') : '');
     if (p.textContent !== tx) p.textContent = tx;
   } catch (e) {}
 }
@@ -1013,6 +1019,7 @@ function lobbyWeiter() { clearTimeout(lobbyUhr); SP.forEach(s => { if (!dabei(s)
 function taste() {
   const nun = performance.now(), erstes = BRUECKE && okZahl === 0 && !document.fullscreenElement; okZahl++; vollbild(); K.start();
   if (DUNKEL) { dunkelTest(); return; }
+  if (TESTLAUF) return;   // im Testlauf schaltet OK nur auf Vollbild
   if (stufe === 'start') { if (erstes) { armZeit = nun; return; } if (nun - armZeit < 4000 || !tonFertig) return; intro(); return; }   // am Stick schaltet das erste OK nur auf Vollbild; das zweite (oder der erste gescannte Chip) beginnt
   if (stufe === 'intro') { ++folge; K.stimmeAus(); K.musik(null, { aus: .3 }); lobby(); return; }
   if (stufe === 'lobby') { lobbyWeiter(); return; }
