@@ -28,6 +28,7 @@ button:active { transform: scale(.97); }
 #st5 { margin-top: 18px; display: flex; gap: 12px; }
 #st5 i { font-style: normal; font-size: 34px; color: rgba(232,196,108,.25); transition: color .2s, text-shadow .2s; }
 #st5 i.an { color: #ffe9a8; text-shadow: 0 0 14px #ffd68a; }
+@media (max-height: 560px) { .s { padding: 10px 20px; } #ges { zoom: .5; } h1 { font-size: 26px; } h2 { margin-top: 8px; font-size: 30px; } p { margin-top: 8px; font-size: 17px; } button { margin-top: 14px; padding: 14px 28px; } .gl { font-size: 36px; margin-bottom: 4px; } #st5 { margin-top: 6px; } #st5 i { font-size: 24px; } }   /* ein Handy im Querformat ist niedrig */
 </style>
 </head>
 <body>
@@ -44,7 +45,7 @@ button:active { transform: scale(.97); }
   <div id="st5"><i>✦</i><i>✦</i><i>✦</i><i>✦</i><i>✦</i></div>
   <p class="klein" id="modus"></p>
 </div>
-<div id="fertig" class="s"><div class="gl">✦</div><h1>Schaut zum Fernseher!</h1></div>
+<div id="fertig" class="s"><div class="gl">✦</div><h1>Schaut zum Bildschirm!</h1></div>
 <script>
 // Winziger MQTT-Client ueber WebSocket: verbinden, ein Thema hoeren, auf ein Thema senden (QoS 0).
 // Er haengt an mehreren oeffentlichen Vermittlern zugleich; jede Nachricht geht ueber alle, der Empfaenger nimmt die erste.
@@ -174,20 +175,22 @@ const funk = raum ? Funk(urls, { hoeren: 'ges/' + raum + '/t', senden: 'ges/' + 
   }
   if ((o.z === 'auf' || o.z === 'film' || o.z === 'ende') && !fertig) { fertig = true; zeige('fertig'); if (navigator.vibrate) navigator.vibrate([60, 40, 160]); }
 }, n => { $('hinweis').textContent = n ? '' : 'Verbinde …'; }) : null;
-if (!raum) { $('hinweis').textContent = 'Bitte den Code am Fernseher scannen.'; $('los').style.display = 'none'; }
+if (!raum) { $('hinweis').textContent = 'Bitte den Code am Bildschirm scannen.'; $('los').style.display = 'none'; }
 const senden = o => { if (!funk) return; o.i = ich; o.n = ++sn; funk.senden(o); };
 
-// ---- Lage des Handys: als Drehung gegenueber dem Moment, in dem es in die Hand genommen wurde, gesehen von jemandem, der auf den Fernseher schaut
+// ---- Lage des Handys oder iPads: als Drehung gegenueber dem Moment, in dem es in die Hand genommen wurde, gesehen von jemandem, der auf den Fernseher schaut
 const RZ = a => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; }, RX = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; }, RY = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
 let R0 = null, Bm = null, Rj = null, qAkt = null, lebt = false, finger = false;
-function basis(R) {   // wohin der Mensch schaut: dorthin, wohin Oberkante und Rueckseite des Handys zusammen zeigen, auf den Boden gelegt
-  const fx0 = R[1] - R[2], fy0 = R[4] - R[5]; let fx = fx0, fy = fy0, n = Math.hypot(fx, fy);
-  if (n < .2) { fx = R[1]; fy = R[4]; n = Math.hypot(fx, fy); } if (n < .2) { fx = 0; fy = 1; n = 1; }
+const winkel = () => (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : +window.orientation || 0) * G;   // um wie viel der Bildschirm gegen das Geraet gedreht ist (Querformat: 90 oder 270 Grad)
+function basis(R, w) {   // wohin der Mensch schaut: dorthin, wohin die obere Kante des Bildes und die Rueckseite des Geraets zusammen zeigen, auf den Boden gelegt. Im Querformat ist die obere Kante eine Seitenkante des Geraets
+  if (w === undefined) w = winkel();
+  const sw = Math.sin(w), cw = Math.cos(w), ox = R[0] * sw + R[1] * cw, oy = R[3] * sw + R[4] * cw, fx0 = ox - R[2], fy0 = oy - R[5]; let fx = fx0, fy = fy0, n = Math.hypot(fx, fy);
+  if (n < .2) { fx = ox; fy = oy; n = Math.hypot(fx, fy); } if (n < .2) { fx = 0; fy = 1; n = 1; }
   fx /= n; fy /= n; return [fy, 0, -fx, -fx, 0, -fy, 0, 1, 0];
 }
-function lageAus(alpha, beta, gamma) {
+function lageAus(alpha, beta, gamma, w) {
   const R = Q.mal(RZ(alpha * G), Q.mal(RX(beta * G), RY(gamma * G)));
-  if (!R0) { R0 = R; Bm = basis(R); }
+  if (!R0) { R0 = R; Bm = basis(R, w); }
   Rj = R; return Q.ausMatrix(Q.mal(Q.T(Bm), Q.mal(Q.mal(R, Q.T(R0)), Bm)));
 }
 function lage(e) { if (e.alpha == null || e.beta == null || e.gamma == null) return; lebt = true; qAkt = lageAus(e.alpha, e.beta, e.gamma); }
@@ -216,7 +219,7 @@ function schuettel(k, d) {
 
 // ---- Ersatz ohne Sensoren: mit dem Finger wischen dreht das Paket, schnelles Hin und Her schuettelt es
 function fingerModus() {
-  if (finger) return; finger = true; $('ruf').textContent = 'Schnell hin und her wischen!'; $('modus').textContent = 'Dieses Handy gibt seine Bewegung nicht frei, der Finger geht genauso.';
+  if (finger) return; finger = true; $('ruf').textContent = 'Schnell hin und her wischen!'; $('modus').textContent = 'Dieses Gerät gibt seine Bewegung nicht frei, der Finger geht genauso.';
   let lx = 0, ly = 0, lt = 0, lv = 0;
   const bew = e => {
     const p = e.touches ? e.touches[0] : e; if (!p) return; const t = performance.now(), x = p.clientX, y = p.clientY;
